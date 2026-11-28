@@ -3,7 +3,7 @@
   "@id": "https://github.com/f-magdiel/spring-petclinic#vex-CVE-2026-133325",
   "author": "Equipo Spring PetClinic",
   "timestamp": "2026-11-28T00:00:00Z",
-  "version": 1,
+  "version": 2,
   "statements": [
     {
       "vulnerability": {
@@ -11,12 +11,7 @@
       },
       "products": [
         {
-          "@id": "pkg:maven/org.springframework.samples/spring-petclinic@4.0.0-SNAPSHOT",
-          "subcomponents": [
-            {
-              "@id": "pkg:maven/org.apache.tomcat.embed/tomcat-embed-core@11.0.29"
-            }
-          ]
+          "@id": "pkg:maven/org.apache.tomcat.embed/tomcat-embed-core@11.0.29"
         }
       ],
       "status": "not_affected",

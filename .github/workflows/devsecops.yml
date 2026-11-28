@@ -117,6 +117,7 @@ jobs:
         run: |
           sarif_file="$RUNNER_TEMP/grype.sarif"
           status=0
+          # Apply this VEX only to the PetClinic JAR tested and packaged above.
           "$GRYPE_BIN" sbom:sbom.cdx.json --only-fixed --fail-on high \
             --vex security/sbom/vex/petclinic-tomcat.openvex.json \
             --output table --output "sarif=$sarif_file" --show-suppressed || status=$?
