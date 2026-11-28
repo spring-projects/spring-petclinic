@@ -130,3 +130,32 @@ jobs:
         with:
           sarif_file: ${{ steps.grype-scan.outputs.sarif }}
           category: grype
+
+      - name: Generar reporte de licencias del SBOM
+        id: licenses
+        if: ${{ !cancelled() && hashFiles('sbom.cdx.json') != '' }}
+        run: |
+          jq -e '
+            [.components[]
+              | select(.type == "library")
+              | {
+                  name, group, version, purl,
+                  licenses: (.licenses // [])
+                }
+            ] as $libraries
+            | {
+                total_libraries: ($libraries | length),
+                with_license_metadata: [$libraries[] | select(.licenses | length > 0)],
+                needs_review: [$libraries[] | select(.licenses | length == 0)]
+              }
+          ' sbom.cdx.json > "$RUNNER_TEMP/license-report.json"
+          jq -r '"Bibliotecas: \(.total_libraries) | Con licencia registrada: \(.with_license_metadata | length) | Para revisión: \(.needs_review | length)"' \
+            "$RUNNER_TEMP/license-report.json"
+
+      - name: Publicar reporte de licencias
+        if: ${{ !cancelled() && steps.licenses.outcome == 'success' }}
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: license-report
+          path: ${{ runner.temp }}/license-report.json
+          if-no-files-found: error

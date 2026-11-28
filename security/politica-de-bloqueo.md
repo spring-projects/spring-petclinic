@@ -12,6 +12,8 @@ El workflow [DevSecOps](../.github/workflows/devsecops.yml) ejecuta los checks d
 
 Los errores de empaquetado o ejecución también pueden dejar un check en rojo. Antes de decidir cómo resolverlo, se revisa el primer paso fallido del job y el motivo que indica su log.
 
+El job `sca` publica `license-report.json` con los metadatos de licencia de las bibliotecas del SBOM. Las bibliotecas sin metadatos se incluyen en `needs_review` para contrastar su licencia con el proyecto publicador. Esa clasificación es informativa y no activa el bloqueo de Grype.
+
 ## Protección de ramas
 
 El workflow comunica el resultado de cada check a GitHub. Para impedir un merge cuando falle un control, el equipo debe marcar `secretos`, `sast` y `sca` como checks obligatorios en la protección de la rama destino. La configuración efectiva debe verificarse en GitHub.
