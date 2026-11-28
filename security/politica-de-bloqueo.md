@@ -14,6 +14,12 @@ Los errores de empaquetado o ejecución también pueden dejar un check en rojo. 
 
 El job `sca` publica `license-report.json` con los metadatos de licencia de las bibliotecas del SBOM. Las bibliotecas sin metadatos se incluyen en `needs_review` para contrastar su licencia con el proyecto publicador. Esa clasificación es informativa y no activa el bloqueo de Grype.
 
+## VEX de Tomcat embebido
+
+Antes de usar el [VEX de CVE-2026-133325](sbom/vex/petclinic-tomcat.openvex.json), `sca` ejecuta una prueba de integración que comprueba que el motor y el host de Tomcat embebido arrancan sin clustering. La declaración se limita a Tomcat `11.0.29` en el JAR de PetClinic con la configuración probada. El umbral High sigue aplicándose a los demás hallazgos con corrección disponible.
+
+Para el despliegue de la entrega, Persona 3 debe construir la imagen desde el JAR del equipo, mantener Tomcat sin clustering y verificar esa condición en el despliegue final. Si cambia la configuración, se debe reevaluar el VEX. Cuando se publique Tomcat `11.0.30`, corresponde actualizar y retirar la declaración de la corrida.
+
 ## Protección de ramas
 
 El workflow comunica el resultado de cada check a GitHub. Para impedir un merge cuando falle un control, el equipo debe marcar `secretos`, `sast` y `sca` como checks obligatorios en la protección de la rama destino. La configuración efectiva debe verificarse en GitHub.

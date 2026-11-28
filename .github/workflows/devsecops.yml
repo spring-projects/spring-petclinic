@@ -85,7 +85,7 @@ jobs:
         id: package
         shell: bash
         run: |
-          ./mvnw --batch-mode -DskipTests package
+          ./mvnw --batch-mode -Dtest=PetClinicIntegrationTests#embeddedTomcatRunsWithoutClustering package
           shopt -s nullglob
           jars=(target/spring-petclinic-*.jar)
           if [[ ${#jars[@]} -ne 1 ]]; then
@@ -118,6 +118,7 @@ jobs:
           sarif_file="$RUNNER_TEMP/grype.sarif"
           status=0
           "$GRYPE_BIN" sbom:sbom.cdx.json --only-fixed --fail-on high \
+            --vex security/sbom/vex/petclinic-tomcat.openvex.json \
             --output table --output "sarif=$sarif_file" --show-suppressed || status=$?
           if [[ -s "$sarif_file" ]]; then
             printf 'sarif=%s\n' "$sarif_file" >> "$GITHUB_OUTPUT"

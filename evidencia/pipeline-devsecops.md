@@ -170,3 +170,26 @@ el artefacto `license-report`.
 [Bloqueo de Grype](12-sca-grype-bloqueo-tomcat.png) ·
 [Artefacto de licencias](13-sca-artefacto-licencias.png) ·
 [Corrida DevSecOps del PR #16](https://github.com/f-magdiel/spring-petclinic/actions/runs/46188283996?pr=16)
+
+### Reescaneo con Tomcat 11.0.29
+
+Tras actualizar Tomcat embebido de `11.0.27` a `11.0.29`, el log
+de Grype confirmó la nueva versión. Los hallazgos anteriores ya no
+aparecieron en la tabla compartida. El job siguió bloqueado con código
+2 por `CVE-2026-133325`. Grype indicó `11.0.30` como versión
+corregida y [Apache la lista como pendiente de publicación](https://tomcat.apache.org/security-11.html#Fixed_in_Apache_Tomcat_11.0.30).
+
+El aviso afecta a la comunicación de clúster de Tomcat con TLS 1.3 y
+PSK. La revisión de los archivos versionados de aplicación y despliegue
+no encontró esa configuración. La aplicabilidad queda pendiente de
+confirmar en el despliegue efectivo. El umbral de Grype sigue vigente.
+
+[Captura del reescaneo con Tomcat 11.0.29 y el bloqueo pendiente](14-sca-grype-tomcat-despues.png)
+
+La prueba de integración local arrancó PetClinic y comprobó que el motor
+y el host de Tomcat embebido operan sin clustering. Este resultado respalda
+el [VEX del JAR](../security/sbom/vex/petclinic-tomcat.openvex.json).
+Queda por comprobar la aplicación del VEX en GitHub Actions y verificar
+la configuración en la imagen final de despliegue.
+
+[Prueba local de Tomcat sin clustering](16-tomcat-sin-clustering.png)

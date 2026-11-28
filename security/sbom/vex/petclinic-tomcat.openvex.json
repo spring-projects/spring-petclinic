@@ -1,0 +1,27 @@
+{
+  "@context": "https://openvex.dev/ns/v0.2.0",
+  "@id": "https://github.com/f-magdiel/spring-petclinic#vex-CVE-2026-133325",
+  "author": "Equipo Spring PetClinic",
+  "timestamp": "2026-11-28T00:00:00Z",
+  "version": 1,
+  "statements": [
+    {
+      "vulnerability": {
+        "name": "CVE-2026-133325"
+      },
+      "products": [
+        {
+          "@id": "pkg:maven/org.springframework.samples/spring-petclinic@4.0.0-SNAPSHOT",
+          "subcomponents": [
+            {
+              "@id": "pkg:maven/org.apache.tomcat.embed/tomcat-embed-core@11.0.29"
+            }
+          ]
+        }
+      ],
+      "status": "not_affected",
+      "justification": "vulnerable_code_not_in_execute_path",
+      "impact_statement": "Aplica exclusivamente al JAR de PetClinic ejecutado con la configuración del repositorio, donde el motor y el host de Tomcat embebido arrancan sin clustering. La comunicación de clúster con TLS 1.3 y PSK requerida por el aviso no está activa en esta configuración."
+    }
+  ]
+}
