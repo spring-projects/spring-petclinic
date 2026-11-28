@@ -126,3 +126,70 @@ para cubrir reglas distintas.
 | Escalación de privilegios en Kubernetes | Verdadero positivo de configuración | El contenedor de `k8s/petclinic.yml` omite `securityContext.allowPrivilegeEscalation: false`. [Captura](06-sast-k8s-escalacion-antes.png) |
 | Uso de `sudo` en el Dockerfile de desarrollo | Verdadero positivo de la regla | `.devcontainer/Dockerfile` usa `sudo` para crear directorios y cambiar su propietario durante la construcción. El hallazgo corresponde al entorno de desarrollo. [Captura](07-sast-devcontainer-sudo.png) |
 | Alerta de CSRF de Django en una plantilla Thymeleaf | Falso positivo de la regla | La regla espera un token con sintaxis de Django, pero el formulario usa Thymeleaf, como muestra `th:object`. La protección CSRF de PetClinic requiere una revisión independiente. [Captura](08-sast-crsf-thymeleaf.png) |
+
+## Validación del SBOM para la entrega final
+
+En la corrida DevSecOps #33 del PR #9, el job `sca` terminó en verde y
+GitHub Actions publicó el artefacto `sbom.cdx.json`. El ZIP descargado
+contiene un inventario CycloneDX 1.7 con 95 componentes.
+
+[Corrida de GitHub Actions](https://github.com/f-magdiel/spring-petclinic/actions/runs/44442065495) ·
+[Captura del artefacto](09-sca-sbom-artefacto-png.png) ·
+[ZIP descargado](sbom.cdx.json.zip)
+
+En la misma corrida, Grype 0.121.3 analizó `sbom.cdx.json` en 53 segundos.
+El log mostró `No vulnerabilities found` con el filtro `--only-fixed` y el
+umbral `--fail-on high`, que bloquea por hallazgos High o Critical con
+corrección disponible. El job `sca` terminó en verde y el paso de
+publicación de SARIF en GitHub Code scanning se completó.
+
+[Captura del análisis](10-sca-grype-resultado.png) ·
+[Job sca](https://github.com/f-magdiel/spring-petclinic/actions/runs/44442065495/job/135285059598)
+
+### Cobertura de licencias del SBOM
+
+En el SBOM de la corrida #33, 93 de 95 componentes tienen al menos una
+entrada en el campo `licenses`. De los dos componentes sin ese campo
+poblado, uno corresponde a la biblioteca Thymeleaf `3.1.5.RELEASE` y el
+otro al archivo JAR de PetClinic, catalogado como `file`. Por tanto, 93
+de las 94 bibliotecas tienen metadatos de licencia. La entrada de
+Thymeleaf queda pendiente de confirmar en los metadatos del proyecto
+publicador. Este conteo mide la cobertura del inventario.
+
+[Captura de los conteos](11-sca-cobertura-licencias.png)
+
+### Publicación del reporte de licencias con el bloqueo de Grype activo
+
+Grype detectó vulnerabilidades High y Critical en Tomcat embebido
+`11.0.27` y devolvió el código de salida 2. El log indicó `11.0.29`
+como versión corregida en la rama 11.0.x. El job `sca` quedó en rojo.
+En esa misma corrida, los pasos de generación y publicación del
+reporte de licencias terminaron correctamente y GitHub Actions mostró
+el artefacto `license-report`.
+
+[Bloqueo de Grype](12-sca-grype-bloqueo-tomcat.png) ·
+[Artefacto de licencias](13-sca-artefacto-licencias.png) ·
+[Corrida DevSecOps del PR #16](https://github.com/f-magdiel/spring-petclinic/actions/runs/46188283996?pr=16)
+
+### Reescaneo con Tomcat 11.0.29
+
+Tras actualizar Tomcat embebido de `11.0.27` a `11.0.29`, el log
+de Grype confirmó la nueva versión. Los hallazgos anteriores ya no
+aparecieron en la tabla compartida. El job siguió bloqueado con código
+2 por `CVE-2026-133325`. Grype indicó `11.0.30` como versión
+corregida y [Apache la lista como pendiente de publicación](https://tomcat.apache.org/security-11.html#Fixed_in_Apache_Tomcat_11.0.30).
+
+El aviso afecta a la comunicación de clúster de Tomcat con TLS 1.3 y
+PSK. La revisión de los archivos versionados de aplicación y despliegue
+no encontró esa configuración. La aplicabilidad queda pendiente de
+confirmar en el despliegue efectivo. El umbral de Grype sigue vigente.
+
+[Captura del reescaneo con Tomcat 11.0.29 y el bloqueo pendiente](14-sca-grype-tomcat-despues.png)
+
+La prueba de integración local arrancó PetClinic y comprobó que el motor
+y el host de Tomcat embebido operan sin clustering. Este resultado respalda
+el [VEX del JAR](../security/sbom/vex/petclinic-tomcat.openvex.json).
+Queda por comprobar la aplicación del VEX en GitHub Actions y verificar
+la configuración en la imagen final de despliegue.
+
+[Prueba local de Tomcat sin clustering](16-tomcat-sin-clustering.png)
