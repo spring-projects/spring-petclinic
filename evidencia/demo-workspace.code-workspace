@@ -1,0 +1,12 @@
+{
+	"folders": [
+		{
+			"name": "demo-workspace",
+			"path": "../../../../../../Library/Application Support/Code/User/globalStorage/semgrep.semgrep/demo-workspace"
+		},
+		{
+			"path": ".."
+		}
+	],
+	"settings": {}
+}

@@ -107,3 +107,22 @@ La captura de GitHub muestra **7 checks exitosos** y ningún conflicto con la ra
 | Java CI with Maven / build (17) | Exitoso en 1 min |
 
 ![Siete checks exitosos y ningún conflicto en el PR hacia main](PR%20a%20main.png)
+
+## Análisis de cinco hallazgos SAST para la entrega final
+
+El job de CI usa una regla local de severidad `ERROR` sobre
+`src/main/resources` y genera SARIF. El escaneo local con Semgrep 1.185.0
+y el conjunto `p/default` reportó 19 alertas. La tabla incluye el caso
+histórico de Actuator y cuatro alertas del escaneo local, seleccionadas
+para cubrir reglas distintas.
+
+[Alcance del análisis en CI](03-sast-alcance-actual.png) ·
+[Resumen del escaneo local](04-sast-escaneo-local.png)
+
+| Hallazgo | Clasificación | Causa y evidencia |
+|---|---|---|
+| Exposición de Actuator | Verdadero positivo, corregido | `include=*` permitía exponer por HTTP todos los endpoints disponibles de Actuator. El PR #2 limitó la lista a `health,info`. El job pasó de un hallazgo bloqueante a cero con la misma regla. [Antes](01-sast-actuator-antes.png) · [Después](02-sast-actuator-despues.png) · [Job fallido](https://github.com/f-magdiel/spring-petclinic/actions/runs/44244045468/job/134598544705) · [Job exitoso](https://github.com/f-magdiel/spring-petclinic/actions/runs/44244882740/job/134601315470) |
+| Acciones de GitHub con etiquetas mutables | Verdadero positivo | En `deploy-and-test-cluster.yml`, `actions/checkout@v2` y `helm/kind-action@v1` se resuelven mediante etiquetas que pueden cambiar de commit. [Captura](05-sast-acciones-etiqueta-antes.png) |
+| Escalación de privilegios en Kubernetes | Verdadero positivo de configuración | El contenedor de `k8s/petclinic.yml` omite `securityContext.allowPrivilegeEscalation: false`. [Captura](06-sast-k8s-escalacion-antes.png) |
+| Uso de `sudo` en el Dockerfile de desarrollo | Verdadero positivo de la regla | `.devcontainer/Dockerfile` usa `sudo` para crear directorios y cambiar su propietario durante la construcción. El hallazgo corresponde al entorno de desarrollo. [Captura](07-sast-devcontainer-sudo.png) |
+| Alerta de CSRF de Django en una plantilla Thymeleaf | Falso positivo de la regla | La regla espera un token con sintaxis de Django, pero el formulario usa Thymeleaf, como muestra `th:object`. La protección CSRF de PetClinic requiere una revisión independiente. [Captura](08-sast-crsf-thymeleaf.png) |
