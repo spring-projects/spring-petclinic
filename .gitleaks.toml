@@ -1,0 +1,15 @@
+title = "Configuración Gitleaks de PetClinic"
+
+[extend]
+useDefault = true
+
+# Las credenciales de docker-compose.yml y src/main/resources/application-*.properties
+# son de desarrollo local (petclinic/petclinic) y están documentadas en security/.
+[[allowlists]]
+description = "Credenciales de desarrollo local conocidas"
+regexTarget = "line"
+regexes = [
+  '''MYSQL_PASSWORD=petclinic''',
+  '''POSTGRES_PASSWORD=petclinic''',
+  '''\${(MYSQL|POSTGRES)_PASS:petclinic}''',
+]
