@@ -1,6 +1,24 @@
-# Spring PetClinic Sample Application [![Build Status](https://github.com/spring-projects/spring-petclinic/actions/workflows/maven-build.yml/badge.svg)](https://github.com/spring-projects/spring-petclinic/actions/workflows/maven-build.yml)[![Build Status](https://github.com/spring-projects/spring-petclinic/actions/workflows/gradle-build.yml/badge.svg)](https://github.com/spring-projects/spring-petclinic/actions/workflows/gradle-build.yml)
+# Spring PetClinic Sample Application
 
-[![Open in Gitpod](https://gitpod.io/button/open-in-gitpod.svg)](https://gitpod.io/#https://github.com/spring-projects/spring-petclinic) [![Open in GitHub Codespaces](https://github.com/codespaces/badge.svg)](https://github.com/codespaces/new?hide_repo_select=true&ref=main&repo=7517918)
+## About this fork
+
+This repository is a fork of [spring-projects/spring-petclinic](https://github.com/spring-projects/spring-petclinic),
+used for the "Projet fil rouge DevOps / DevSecOps" (ESPRIT, 5th year Cloud & Cybersecurity, 2026–2027).
+The application itself is not rewritten: the goal is to industrialize it so that every relevant change
+automatically goes through quality and security checks before an artifact is published and deployed
+in a controlled way to a local environment.
+
+- The original upstream state is tagged `baseline-upstream`; everything after that tag is our contribution
+  (`git log baseline-upstream..`).
+- **Jenkins is our only CI.** The upstream GitHub Actions workflows (`.github/workflows/`) were removed so that
+  builds are not duplicated and every check (tests, SonarQube, Nexus, Docker, Trivy, deployment) runs in a single
+  `Jenkinsfile` pipeline.
+- The upstream `k8s/` manifests (PostgreSQL with service bindings) were removed; our own Kubernetes manifests
+  target MySQL.
+- Branching and pull request rules are described in [CONTRIBUTING.md](CONTRIBUTING.md), and the task split in
+  [docs/TASKS.md](docs/TASKS.md).
+
+The rest of this README is the upstream documentation and will be updated as the project progresses.
 
 ## Understanding the Spring Petclinic application with a few diagrams
 
@@ -170,6 +188,9 @@ Here is a list of them:
 | Spring Data: provide more flexibility when working with JPQL queries | [DATAJPA-292](https://github.com/spring-projects/spring-data-jpa/issues/704) |
 
 ## Contributing
+
+For this fork, see [CONTRIBUTING.md](CONTRIBUTING.md) (branch strategy, pull requests, commit conventions).
+The notes below apply to contributions to the upstream project.
 
 The [issue tracker](https://github.com/spring-projects/spring-petclinic/issues) is the preferred channel for bug reports, feature requests and submitting pull requests.
 
