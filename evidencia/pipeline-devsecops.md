@@ -157,3 +157,16 @@ Thymeleaf queda pendiente de confirmar en los metadatos del proyecto
 publicador. Este conteo mide la cobertura del inventario.
 
 [Captura de los conteos](11-sca-cobertura-licencias.png)
+
+### Publicación del reporte de licencias con el bloqueo de Grype activo
+
+Grype detectó vulnerabilidades High y Critical en Tomcat embebido
+`11.0.27` y devolvió el código de salida 2. El log indicó `11.0.29`
+como versión corregida en la rama 11.0.x. El job `sca` quedó en rojo.
+En esa misma corrida, los pasos de generación y publicación del
+reporte de licencias terminaron correctamente y GitHub Actions mostró
+el artefacto `license-report`.
+
+[Bloqueo de Grype](12-sca-grype-bloqueo-tomcat.png) ·
+[Artefacto de licencias](13-sca-artefacto-licencias.png) ·
+[Corrida DevSecOps del PR #16](https://github.com/f-magdiel/spring-petclinic/actions/runs/46188283996?pr=16)
