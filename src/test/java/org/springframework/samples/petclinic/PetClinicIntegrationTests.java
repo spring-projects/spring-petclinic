@@ -25,6 +25,8 @@ import org.springframework.boot.restclient.RestTemplateBuilder;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.test.context.SpringBootTest.WebEnvironment;
 import org.springframework.boot.test.web.server.LocalServerPort;
+import org.springframework.boot.tomcat.TomcatWebServer;
+import org.springframework.boot.web.server.context.WebServerApplicationContext;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.RequestEntity;
 import org.springframework.http.ResponseEntity;
@@ -42,6 +44,18 @@ public class PetClinicIntegrationTests {
 
 	@Autowired
 	private RestTemplateBuilder builder;
+
+	@Autowired
+	private WebServerApplicationContext webServerContext;
+
+	@Test
+	void embeddedTomcatRunsWithoutClustering() {
+		assertThat(webServerContext.getWebServer()).isInstanceOfSatisfying(TomcatWebServer.class, server -> {
+			var tomcat = server.getTomcat();
+			assertThat(tomcat.getEngine().getCluster()).isNull();
+			assertThat(tomcat.getHost().getCluster()).isNull();
+		});
+	}
 
 	@Test
 	void findAll() {

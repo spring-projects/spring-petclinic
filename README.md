@@ -40,6 +40,42 @@ You can then access the Petclinic at <http://localhost:8080/>.
 You can, of course, run Petclinic in your favorite IDE.
 See below for more details.
 
+## Ejecución local y CI del fork del equipo
+
+Clona el fork y usa JDK 17 para reproducir el entorno de CI. Desde la
+raíz del repositorio puedes arrancar PetClinic con su base H2 por defecto
+y abrir `localhost:8080` en el navegador.
+
+```bash
+git clone https://github.com/f-magdiel/spring-petclinic.git
+cd spring-petclinic
+./mvnw spring-boot:run
+```
+
+En otra sesión, puedes reproducir el empaquetado de `sca`, incluida la
+prueba que comprueba que Tomcat embebido arranca sin clustering. Para
+ejecutar el build de Gradle con sus verificaciones, usa el segundo comando.
+
+```bash
+./mvnw --batch-mode -Dtest=PetClinicIntegrationTests#embeddedTomcatRunsWithoutClustering package
+./gradlew build
+```
+
+El [workflow DevSecOps](.github/workflows/devsecops.yml) se ejecuta en PR
+hacia `develop` y `main`. En **Checks** puedes abrir `secretos` (Gitleaks),
+`sast` (Semgrep) y `sca` (Syft y Grype). Los workflows de build de Maven y
+Gradle se ejecutan en los PR hacia `main`.
+
+En **Actions → DevSecOps → Summary → Artifacts** están
+`sbom.cdx.json` y `license-report`. Para ver el umbral y el resultado de
+Grype, abre el log de `sca`. Los resultados SARIF publicados se consultan
+en **Security → Code scanning**.
+
+La [política de bloqueo](security/politica-de-bloqueo.md) especifica los
+umbrales, el criterio de licencias y el alcance del VEX de Tomcat. El
+[registro de evidencias](evidencia/pipeline-devsecops.md) enlaza las
+corridas y los PR de remediación.
+
 ## Building a Container
 
 There is no `Dockerfile` in this project. You can build a container image (if you have a docker daemon) using the Spring Boot build plugin:
