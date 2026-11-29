@@ -209,9 +209,43 @@ de Maven, Gradle y Kubernetes. La comparación antes y después muestra el
 cambio para `actions/checkout` y `helm/kind-action` en el workflow de
 Kubernetes. La captura de checks muestra cinco comprobaciones exitosas:
 los tres jobs de DevSecOps y los resultados de Code scanning de Grype y
-Semgrep. La ejecución de los workflows de Maven y Gradle con los SHA
-nuevos queda pendiente de verificar en un PR hacia `main`.
+Semgrep. En el PR de integración hacia `main`, también pasaron los
+builds de Maven y Gradle con Java 17, para un total de siete checks
+exitosos. Gradle completó el build tras alinear su exclusión de NoHttp
+con la de Maven para el SBOM generado en `security/sbom/sbom.cdx.json`.
 
 [Configuración anterior](05-sast-acciones-etiqueta-antes.png) ·
 [Configuración con SHA](15-sast-acciones-sha-despues.png) ·
-[Checks del PR](19-checks-acciones-sha.png)
+[Checks de DevSecOps y Code scanning](19-checks-acciones-sha.png) ·
+[Checks de integración hacia main](20-checks-maven-gradle-main.png) ·
+[PR #15 de integración hacia main](https://github.com/f-magdiel/spring-petclinic/pull/15)
+
+### PR de remediación de Persona 1
+
+| Corrección | PR | Antes | Después |
+|---|---|---|---|
+| Limitar la exposición web de Actuator a `health,info` | [PR #2](https://github.com/f-magdiel/spring-petclinic/pull/2) | [Semgrep bloqueó `include=*`](01-sast-actuator-antes.png) | [Semgrep pasó con la lista restringida](02-sast-actuator-despues.png) |
+| Fijar siete referencias de acciones por SHA completo | [PR #16](https://github.com/f-magdiel/spring-petclinic/pull/16) | [Referencias por etiqueta](05-sast-acciones-etiqueta-antes.png) | [Referencias por SHA](15-sast-acciones-sha-despues.png) y [checks de integración del PR #15](20-checks-maven-gradle-main.png) |
+
+### Protección de la rama main
+
+Persona 1 confirmó que la configuración de protección está aplicada a
+`main`. La captura muestra el requisito de pull request con una
+aprobación, los checks obligatorios habilitados y la actualización de
+la rama antes de fusionar. Para este control se conserva la captura 21.
+
+[Configuración de revisión y checks](21-proteccion-main.png)
+
+### Validación de Dependabot
+
+GitHub registró ejecuciones de actualización de versiones para
+`pom.xml` y mostró los PR #30 y #18 entre los afectados. Las
+ejecuciones visibles terminaron con el mensaje de que Dependabot
+no puede abrir más pull requests. La configuración de Maven fija
+un máximo de cinco PR de actualización abiertos.
+
+[Historial de ejecuciones de Dependabot para Maven](22-dependabot-ejecucion.png) ·
+[PR #30 referenciado por Dependabot](https://github.com/f-magdiel/spring-petclinic/pull/30)
+
+Persona 1 confirmó el envío a Persona 3 de los enlaces al SBOM, el
+reporte de licencias, el resultado de Grype y el VEX para la priorización.
