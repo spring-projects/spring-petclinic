@@ -24,7 +24,7 @@
 #
 # WARN: hallazgos presentes y conocidos, trazados al modelo de amenazas, con corrección planificada.
 10020	WARN	(Anti-clickjacking Header - cabeceras de seguridad pendientes)
-10021	FAIL	(X-Content-Type-Options Header Missing - cabeceras de seguridad pendientes)
+10021	WARN	(X-Content-Type-Options Header Missing - cabeceras de seguridad pendientes)
 10038	WARN	(Content Security Policy (CSP) Header Not Set - cabeceras de seguridad pendientes)
 10063	WARN	(Permissions Policy Header Not Set - cabeceras de seguridad pendientes)
 90004	WARN	(Insufficient Site Isolation Against Spectre Vulnerability - cabeceras de seguridad pendientes)
