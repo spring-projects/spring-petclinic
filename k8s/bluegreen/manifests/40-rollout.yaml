@@ -81,15 +81,17 @@ spec:
       prePromotionAnalysis:
         templates:
           - templateName: smoke-tests
-        args:
+        args:                            # bg.sh reemplaza esta lista completa (set_version)
           - name: service
             value: petclinic-preview.petclinic.svc.cluster.local
-          - name: window                 # índice 1: duración de la ventana (bg.sh deploy --window)
+          - name: window                 # duración de la ventana medida (--window)
             value: 10m
-          - name: preview-version        # índice 2: lo actualiza bg.sh deploy
+          - name: preview-version
             value: v1
-          - name: fault
-            value: ""
+          - name: rate                   # iteraciones por segundo por versión (--rate)
+            value: "5"
+          - name: warmup                 # calentamiento sin guardar (--warmup)
+            value: 2m
           - name: stable-hash
             valueFrom:
               podTemplateHashValue: Stable

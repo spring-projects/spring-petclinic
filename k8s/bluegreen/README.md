@@ -52,7 +52,7 @@ Desde la raíz del repo:
 | Comando | Qué hace |
 |---|---|
 | `k8s/bluegreen/bg.sh up` | Registro + clúster + Argo Rollouts + primera versión |
-| `k8s/bluegreen/bg.sh deploy [versión] [--window 10m] [--fault tipo]` | Despliega en PREVIEW con `FAULT` opcional (`latency`, `slow-query`, `visit-write`, `heap-leak`) |
+| `k8s/bluegreen/bg.sh deploy [versión] [--window 10m] [--rate 5] [--warmup 2m] [--fault tipo]` | Borra las visitas de k6 y despliega en PREVIEW. `--rate` son las iteraciones/s por versión, `--warmup` es el calentamiento que no se guarda (`0s` lo omite) y `FAULT` es opcional (`latency`, `slow-query`, `visit-write`, `heap-leak`) |
 | `k8s/bluegreen/bg.sh promote` | Pasa a los usuarios a la versión PREVIEW |
 | `k8s/bluegreen/bg.sh abort` | Descarta la PREVIEW. Los usuarios no se enteran |
 | `k8s/bluegreen/bg.sh rollback` | Vuelve a la versión anterior después de promover |
@@ -60,7 +60,8 @@ Desde la raíz del repo:
 | `k8s/bluegreen/bg.sh history` | Registro de cada despliegue (trazabilidad) |
 | `k8s/bluegreen/bg.sh results` | Copia los JSON de k6 del clúster a `k6/results/` |
 | `k8s/bluegreen/bg.sh traffic` | Una petición cada 0.5 s: código HTTP y versión que respondió |
-| `k8s/bluegreen/bg.sh load [seg]` | k6 manual desde la máquina contra active y preview |
+| `k8s/bluegreen/bg.sh load [seg] [rate]` | k6 manual desde la máquina contra active y preview |
+| `k8s/bluegreen/bg.sh clean` | Borra solo las visitas creadas por k6. `deploy` ya lo hace; no usarlo durante una corrida |
 | `k8s/bluegreen/bg.sh down` | Borra el clúster y el registro |
 
 `FAULT` vacío mantiene la aplicación sana. La versión desplegada y la falla quedan en
@@ -76,8 +77,9 @@ Panel visual de Argo (opcional): `kubectl argo rollouts dashboard` → http://lo
 2. Argo crea 2 pods nuevos y los conecta a **preview**. Los usuarios siguen en active.
 3. **Análisis previo** (`prePromotionAnalysis`), dos verificaciones en paralelo:
    - **smoke-tests**: `/actuator/health`, `/`, `/vets.html`, `/owners?lastName=`, `/owners/1`, `/owners/find` deben dar 200.
-   - **k6-window**: durante la ventana (10 min por defecto, como dice la propuesta) k6 envía
-     5 solicitudes/s **a cada versión**. El 10 % registra una visita y comprueba que aparece
+   - **k6-window**: primero calienta ambas versiones (2 min por defecto) con otra ejecución de
+     k6 que no se guarda ni se evalúa. Luego, durante la ventana (10 min por defecto, como
+     dice la propuesta), envía 5 iteraciones/s **a cada versión** (`--rate`). El 10 % registra una visita y comprueba que aparece
      en la ficha del dueño. Falla si preview supera 1 % de errores o de checks fallidos.
      Cada solicitud se guarda en el PVC `k6-results`.
    - Si una falla → Argo **aborta** y detiene la otra. Active no cambia.
@@ -91,7 +93,7 @@ Panel visual de Argo (opcional): `kubectl argo rollouts dashboard` → http://lo
 
 Cada línea de `records/deployments.jsonl` contiene: fecha, acción, resultado, versión, commit,
 imagen por digest, hash de la versión estable y de la preview, versión activa, ventana,
-AnalysisRun y su resultado, y escenario de k6. Los JSON de k6 se nombran
+carga (`rate` y `load_profile`, p. ej. `r5`), calentamiento, AnalysisRun y su resultado, y escenario de k6. Los JSON de k6 se nombran
 `<fecha>_<versión>_preview-<hash>_stable-<hash>.json.gz`, así se sabe qué versiones se compararon.
 
 ## Cambios de ingeniería base (R1)
@@ -115,7 +117,8 @@ En el paso 3. El equipo del analizador agrega una tercera métrica `web` al
 `AnalysisTemplate` que consulta su API y aprueba si el puntaje es ≥ 75 (ejemplo comentado en
 `30-analysis-template.yaml`). Lo que este despliegue ya les entrega:
 
-- Args del análisis: `stable-hash`, `preview-hash`, `preview-version`, `window`.
+- Args del análisis: `stable-hash`, `preview-hash`, `preview-version`, `window`, `rate`, `warmup`.
+  `fault` no se pasa al análisis: revelaría la respuesta al analizador.
 - Etiqueta `version` y `rollouts-pod-template-hash` en cada pod para separar las versiones.
 - PVC `k6-results` con cada solicitud (`target`, `version`, `route`, `status`, latencia),
   para la prueba de Mann-Whitney.
@@ -162,10 +165,13 @@ k8s/bluegreen/bg.sh deploy demo-heap --window 2m --fault heap-leak
 ```
 
 Mientras corre el análisis, consulta `bg.sh status`, Grafana y los logs del pod PREVIEW.
-`slow-query` ejecuta `pg_sleep(0.5)` dentro de la búsqueda transaccional de dueños. Para esta falla,
-el análisis dirige k6 a `/owners` con 50 solicitudes/s por versión para saturar el pool.
+`slow-query` ejecuta `pg_sleep(0.5)` dentro de la búsqueda transaccional de dueños. k6 usa
+la misma carga y mezcla que en una versión sana, para que se compare la falla y no el tráfico.
+Por eso, con la carga por defecto se espera más latencia, pero no un pool saturado.
 `visit-write` falla el 30 % de los
-registros válidos. `heap-leak` conserva 1 MiB por solicitud a `/vets.html`. `latency` agrega
+registros válidos. `heap-leak` conserva 128 KiB por solicitud a `/vets.html`: con 5
+iteraciones/s son unos 34 MiB por pod en 12 min (2 de calentamiento y 10 de ventana). No usarla
+con `--rate 10` o más sin probarla antes, porque podría agotar el heap. `latency` agrega
 40 % del tiempo de procesamiento de cada solicitud. `FAULT_VISIT_FAILURE_PERCENT` se ajusta
 en el manifiesto.
 

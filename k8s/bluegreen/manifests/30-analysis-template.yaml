@@ -3,8 +3,9 @@
 # sigue en la versión estable.
 #
 #   smoke-tests -> páginas clave responden 200 (rápido)
-#   k6-window   -> durante la ventana (10m por defecto) k6 envía el MISMO tráfico
-#                  a active y preview, incluido el flujo de registrar una visita.
+#   k6-window   -> primero calienta ambas versiones (2m por defecto) sin guardar
+#                  ni evaluar ese tráfico. Luego, durante la ventana (10m por
+#                  defecto), k6 envía el MISMO tráfico a active y preview, incluido el flujo de registrar una visita.
 #                  Falla si preview supera 1% de errores o 1% de checks fallidos.
 #                  Guarda cada solicitud en el PVC k6-results (JSON comprimido).
 #
@@ -29,7 +30,10 @@ spec:
     - name: window
       value: 10m
     - name: preview-version
-    - name: fault
+    - name: rate                   # iteraciones por segundo por versión
+      value: "5"
+    - name: warmup                 # 0s = sin calentamiento
+      value: 2m
     - name: stable-hash
     - name: preview-hash
   metrics:
@@ -74,14 +78,23 @@ spec:
                     command: ["sh", "-c"]
                     args:
                       - |
+                        case "{{args.warmup}}" in
+                          0s|0m) ;;
+                          *)
+                            echo "Calentamiento {{args.warmup}} (sin guardar ni evaluar)"
+                            DURATION="{{args.warmup}}" k6 run --quiet --no-thresholds /scripts/load.js \
+                              || echo "Aviso: el calentamiento no terminó bien"
+                            ;;
+                        esac
+                        # La hora del nombre marca el inicio de la ventana medida.
                         f="/results/$(date +%Y%m%d-%H%M%S)_{{args.preview-version}}_preview-{{args.preview-hash}}_stable-{{args.stable-hash}}.json.gz"
-                        echo "Ventana {{args.window}} -> $f"
+                        echo "Ventana {{args.window}}, {{args.rate}}/s -> $f"
                         k6 run --quiet --out "json=$f" /scripts/load.js
                     env:
                       - name: DURATION
                         value: "{{args.window}}"
-                      - name: FAULT
-                        value: "{{args.fault}}"
+                      - name: RATE
+                        value: "{{args.rate}}"
                       - name: ACTIVE_URL
                         value: http://petclinic-active.petclinic.svc.cluster.local
                       - name: PREVIEW_URL

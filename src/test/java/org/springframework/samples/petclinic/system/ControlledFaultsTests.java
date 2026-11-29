@@ -72,7 +72,7 @@ class ControlledFaultsTests {
 	}
 
 	@Test
-	void heapLeakRetainsOneMegabyteOnlyForVetPage() {
+	void heapLeakRetains128KiBOnlyForVetPage() {
 		ControlledFaults faults = createFaults("heap-leak");
 
 		faults.applyRequestFault("/");
@@ -80,7 +80,7 @@ class ControlledFaultsTests {
 
 		Object retainedHeap = ReflectionTestUtils.getField(faults, "retainedHeap");
 		assertThat(retainedHeap).asList().hasSize(1);
-		assertThat(((byte[]) ((java.util.List<?>) retainedHeap).get(0))).hasSize(1024 * 1024);
+		assertThat(((byte[]) ((java.util.List<?>) retainedHeap).get(0))).hasSize(128 * 1024);
 	}
 
 	@Test

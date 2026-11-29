@@ -33,7 +33,8 @@ public class ControlledFaults implements ApplicationRunner, HandlerInterceptor {
 
 	private static final Logger logger = LoggerFactory.getLogger(ControlledFaults.class);
 
-	private static final int HEAP_ALLOCATION_BYTES = 1024 * 1024;
+	// Fuga gradual: debe durar el calentamiento y la ventana sin agotar el heap.
+	private static final int HEAP_ALLOCATION_BYTES = 128 * 1024;
 
 	private static final String LATENCY_START_ATTRIBUTE = ControlledFaults.class.getName() + ".latencyStart";
 

@@ -2,8 +2,9 @@
 # Blue-Green de Spring PetClinic en Kubernetes local (kind + Argo Rollouts).
 #
 #   ./bg.sh up [version]                     Crea registro + clúster, instala Argo y despliega la primera versión
-#   ./bg.sh deploy [version] [--window 10m] [--fault tipo]  Despliega PREVIEW y corre el análisis:
-#                                            smoke tests + k6 durante la ventana (por defecto 10m)
+#   ./bg.sh deploy [version] [--window 10m] [--rate 5] [--warmup 2m] [--fault tipo]
+#                                            Borra las visitas de k6, despliega PREVIEW y corre el análisis:
+#                                            smoke tests + k6 (calentamiento sin guardar + ventana medida)
 #   ./bg.sh promote                          Pasa el tráfico de usuarios a la versión en PREVIEW
 #   ./bg.sh abort                            Descarta la versión en PREVIEW (el tráfico no cambia)
 #   ./bg.sh rollback                         Vuelve a la versión anterior (tras haber promovido)
@@ -11,7 +12,8 @@
 #   ./bg.sh history                          Registro de despliegues (trazabilidad)
 #   ./bg.sh results                          Copia los JSON de k6 del clúster a k6/results/
 #   ./bg.sh traffic                          Petición cada 0.5 s a localhost:8080: versión y código HTTP
-#   ./bg.sh load [segundos]                  k6 manual desde la máquina contra ACTIVE y PREVIEW
+#   ./bg.sh load [segundos] [rate]           k6 manual desde la máquina contra ACTIVE y PREVIEW
+#   ./bg.sh clean                            Borra las visitas creadas por k6 (no toca las demás)
 #   ./bg.sh down                             Borra el clúster y el registro local
 set -euo pipefail
 
@@ -34,6 +36,9 @@ k()    { kc -n "$NS" "$@"; }
 ro()   { kubectl argo rollouts --context "kind-$CLUSTER" -n "$NS" "$@"; }
 
 version_at() { curl -s -m 2 "$1/actuator/info" | sed -nE 's/.*"app":\{[^}]*"version":"([^"]+)".*/\1/p'; }
+analysis_arg() {  # analysis_arg <nombre>: valor de un argumento del análisis
+  k get rollout petclinic -o jsonpath="{.spec.strategy.blueGreen.prePromotionAnalysis.args[?(@.name==\"$1\")].value}" 2>/dev/null || true
+}
 commit_id()  { git -C "$REPO" rev-parse --short HEAD; }
 
 default_version() {  # commit corto (+ -dirty si hay cambios sin commitear en el código)
@@ -45,18 +50,20 @@ default_version() {  # commit corto (+ -dirty si hay cambios sin commitear en el
 # ---------- trazabilidad ----------
 record() {  # record <accion> <resultado>
   mkdir -p "$(dirname "$RECORDS")"
-  local image stable current ar ar_phase="" window version
+  local image stable current ar ar_phase="" window version rate warmup
   image=$(k get rollout petclinic -o jsonpath='{.spec.template.spec.containers[0].image}' 2>/dev/null || true)
   version=$(k get rollout petclinic -o jsonpath='{.spec.template.metadata.labels.version}' 2>/dev/null || true)
   stable=$(k get rollout petclinic -o jsonpath='{.status.stableRS}' 2>/dev/null || true)
   current=$(k get rollout petclinic -o jsonpath='{.status.currentPodHash}' 2>/dev/null || true)
-  window=$(k get rollout petclinic -o jsonpath='{.spec.strategy.blueGreen.prePromotionAnalysis.args[1].value}' 2>/dev/null || true)
+  window=$(analysis_arg window)
+  rate=$(analysis_arg rate)
+  warmup=$(analysis_arg warmup)
   ar=$(k get analysisrun --sort-by=.metadata.creationTimestamp -o jsonpath='{.items[-1:].metadata.name}' 2>/dev/null || true)
   if [ -n "$ar" ]; then ar_phase=$(k get analysisrun "$ar" -o jsonpath='{.status.phase}' 2>/dev/null || true); fi
-  local fault; fault=$(k get rollout petclinic -o jsonpath='{.spec.template.spec.containers[0].env[1].value}' 2>/dev/null || true)
-  printf '{"time":"%s","action":"%s","result":"%s","version":"%s","fault":"%s","commit":"%s","image":"%s","stable_hash":"%s","preview_hash":"%s","active_version":"%s","window":"%s","analysis_run":"%s","analysis_phase":"%s","k6_scenario":"k6/load.js"}\n' \
+  local fault; fault=$(k get rollout petclinic -o jsonpath='{.spec.template.spec.containers[0].env[?(@.name=="FAULT")].value}' 2>/dev/null || true)
+  printf '{"time":"%s","action":"%s","result":"%s","version":"%s","fault":"%s","commit":"%s","image":"%s","stable_hash":"%s","preview_hash":"%s","active_version":"%s","window":"%s","rate":"%s","load_profile":"%s","warmup":"%s","analysis_run":"%s","analysis_phase":"%s","k6_scenario":"k6/load.js"}\n' \
     "$(date -u +%Y-%m-%dT%H:%M:%SZ)" "$1" "$2" "$version" "${fault:-none}" "$(commit_id)" "$image" "$stable" "$current" \
-    "$(version_at $ACTIVE_URL)" "$window" "$ar" "$ar_phase" >> "$RECORDS"
+    "$(version_at $ACTIVE_URL)" "$window" "$rate" "${rate:+r$rate}" "$warmup" "$ar" "$ar_phase" >> "$RECORDS"
 }
 
 # ---------- infraestructura ----------
@@ -90,7 +97,19 @@ apply_k6_script() {
   k create configmap k6-script --from-file=load.js="$HERE/k6/load.js" --dry-run=client -o yaml | k apply -f - >/dev/null
 }
 
-set_version() {  # set_version <version> <image-ref> <window> <fault>
+apply_analysis_template() {
+  kc apply -f "$HERE/manifests/30-analysis-template.yaml" >/dev/null
+}
+
+clean_visits() {  # todas las corridas empiezan con los mismos datos; solo borra lo que creó k6
+  log "Borrando las visitas creadas por k6"
+  k exec petclinic-db-0 -- psql -U petclinic -d petclinic -v ON_ERROR_STOP=1 \
+    -c "DELETE FROM visits WHERE description LIKE 'k6 %'" -c "VACUUM ANALYZE visits"
+}
+
+# Los argumentos del análisis se reemplazan completos, sin índices. Así también
+# funciona en un clúster creado antes de agregar rate y warmup.
+set_version() {  # set_version <version> <image-ref> <window> <fault> <rate> <warmup>
   k patch rollout petclinic --type json -p "[
     {\"op\":\"replace\",\"path\":\"/spec/template/spec/containers/0/image\",\"value\":\"$2\"},
     {\"op\":\"replace\",\"path\":\"/spec/template/metadata/labels/version\",\"value\":\"$1\"},
@@ -98,9 +117,14 @@ set_version() {  # set_version <version> <image-ref> <window> <fault>
     {\"op\":\"replace\",\"path\":\"/spec/template/metadata/annotations/petclinic~1image\",\"value\":\"$2\"},
     {\"op\":\"replace\",\"path\":\"/spec/template/spec/containers/0/env/0/value\",\"value\":\"$1\"},
     {\"op\":\"replace\",\"path\":\"/spec/template/spec/containers/0/env/1/value\",\"value\":\"$4\"},
-    {\"op\":\"replace\",\"path\":\"/spec/strategy/blueGreen/prePromotionAnalysis/args/1/value\",\"value\":\"$3\"},
-    {\"op\":\"replace\",\"path\":\"/spec/strategy/blueGreen/prePromotionAnalysis/args/2/value\",\"value\":\"$1\"},
-    {\"op\":\"replace\",\"path\":\"/spec/strategy/blueGreen/prePromotionAnalysis/args/3/value\",\"value\":\"$4\"}]" >/dev/null
+    {\"op\":\"replace\",\"path\":\"/spec/strategy/blueGreen/prePromotionAnalysis/args\",\"value\":[
+      {\"name\":\"service\",\"value\":\"petclinic-preview.petclinic.svc.cluster.local\"},
+      {\"name\":\"window\",\"value\":\"$3\"},
+      {\"name\":\"preview-version\",\"value\":\"$1\"},
+      {\"name\":\"rate\",\"value\":\"$5\"},
+      {\"name\":\"warmup\",\"value\":\"$6\"},
+      {\"name\":\"stable-hash\",\"valueFrom\":{\"podTemplateHashValue\":\"Stable\"}},
+      {\"name\":\"preview-hash\",\"valueFrom\":{\"podTemplateHashValue\":\"Latest\"}}]}]" >/dev/null
 }
 
 # ---------- comandos ----------
@@ -135,7 +159,7 @@ cmd_up() {
   local f
   for f in 20-services 30-analysis-template 50-k6; do kc apply -f "$HERE/manifests/$f.yaml"; done
   if k get rollout petclinic >/dev/null 2>&1; then
-    set_version "$v" "$IMAGE_REF" 10m "${FAULT:-}"
+    set_version "$v" "$IMAGE_REF" 10m "${FAULT:-}" 5 2m
   else
     sed -e "s|localhost:5001/petclinic:v1|$IMAGE_REF|" -e "s/version: v1/version: $v/" -e "s/value: v1/value: $v/" \
         -e "s/petclinic\/commit: \"none\"/petclinic\/commit: \"$(commit_id)\"/" \
@@ -148,22 +172,30 @@ cmd_up() {
 }
 
 cmd_deploy() {
-  local v="" window=10m fault=""
+  local v="" window=10m fault="" rate=5 warmup=2m
   while [ $# -gt 0 ]; do
     case "$1" in
       --window) window="$2"; shift 2 ;;
       --fault) fault="$2"; shift 2 ;;
+      --rate) rate="$2"; shift 2 ;;
+      --warmup) warmup="$2"; shift 2 ;;
+      --*) fail "Opción desconocida: $1" ;;
       *) v="$1"; shift ;;
     esac
   done
   v="${v:-$(default_version)}"
   case "$fault" in ""|latency|slow-query|visit-write|heap-leak) ;; *) fail "FAULT inválido: $fault" ;; esac
+  [[ "$rate" =~ ^[1-9][0-9]*$ ]] || fail "--rate debe ser un entero positivo: $rate"
+  [[ "$window" =~ ^[1-9][0-9]*[sm]$ ]] || fail "--window debe ser como 90s o 10m: $window"
+  [[ "$warmup" =~ ^(0|[1-9][0-9]*)[sm]$ ]] || fail "--warmup debe ser como 0s, 90s o 2m: $warmup"
   export FAULT="$fault"
   build_and_push "$v"
   apply_k6_script
+  apply_analysis_template
+  clean_visits
   log "Desplegando $v en PREVIEW (los usuarios siguen en la versión actual)"
-  set_version "$v" "$IMAGE_REF" "$window" "$fault"
-  log "FAULT=${fault:-none}; análisis previo durante $window..."
+  set_version "$v" "$IMAGE_REF" "$window" "$fault" "$rate" "$warmup"
+  log "FAULT=${fault:-none}; carga=$rate/s por versión; calentamiento=$warmup; ventana medida=$window"
   sleep 5
   local i phase
   for i in $(seq 1 480); do   # hasta 40 min
@@ -228,12 +260,13 @@ cmd_traffic() {
 }
 
 cmd_load() {
-  local secs="${1:-60}" out="$HERE/k6/results"
+  local secs="${1:-60}" rate="${2:-5}" out="$HERE/k6/results"
   mkdir -p "$out"
   local file="manual-$(date +%Y%m%d-%H%M%S).json"
   log "k6: ${secs}s de tráfico idéntico a ACTIVE y PREVIEW -> k6/results/$file"
   docker run --rm -i --user "$(id -u):$(id -g)" --add-host=host.docker.internal:host-gateway \
     -e DURATION="${secs}s" \
+    -e RATE="$rate" \
     -e ACTIVE_URL=http://host.docker.internal:8080 \
     -e PREVIEW_URL=http://host.docker.internal:8081 \
     -v "$HERE/k6:/k6" \
@@ -251,6 +284,7 @@ case "${1:-}" in
   results)  cmd_results ;;
   traffic)  cmd_traffic ;;
   load)     shift; cmd_load "$@" ;;
+  clean)    clean_visits ;;
   down)     kind delete cluster --name "$CLUSTER"; docker rm -f "$REG_NAME" >/dev/null 2>&1 || true ;;
   *)        sed -n '2,17p' "$0" ;;
 esac
