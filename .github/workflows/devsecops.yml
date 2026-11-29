@@ -94,6 +94,14 @@ jobs:
           fi
           printf 'jar=%s\n' "${jars[0]}" >> "$GITHUB_OUTPUT"
 
+      - name: Publicar el JAR para el job build
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: petclinic-jar
+          path: ${{ steps.package.outputs.jar }}
+          if-no-files-found: error
+          retention-days: 5
+
       - name: Generar y publicar el SBOM con Syft
         uses: anchore/sbom-action@66cbf4bc1f1c0d2edc94016e65bc221b6bb0ad6c # v0.24.3
         with:
@@ -161,3 +169,41 @@ jobs:
           name: license-report
           path: ${{ runner.temp }}/license-report.json
           if-no-files-found: error
+
+  build:
+    needs: [secretos, sast, sca]
+    runs-on: ubuntu-latest
+    steps:
+      - name: Descargar el repositorio
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Descargar el JAR analizado por sca
+        uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4.3.0
+        with:
+          name: petclinic-jar
+          path: target
+
+      - name: Construir la imagen de contenedor
+        run: docker build --file infra/Dockerfile --tag petclinic:ci .
+
+      - name: Verificar que la imagen no corre como root
+        run: |
+          user=$(docker image inspect petclinic:ci --format '{{.Config.User}}')
+          echo "Usuario de la imagen: ${user}"
+          if [[ -z "$user" || "$user" == "root" || "$user" == 0* ]]; then
+            echo "::error::La imagen debe ejecutarse con un usuario distinto de root."
+            exit 1
+          fi
+
+      - name: Exportar la imagen para iac y dast
+        run: docker save petclinic:ci --output "$RUNNER_TEMP/petclinic-image.tar"
+
+      - name: Publicar la imagen como artefacto
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: petclinic-image
+          path: ${{ runner.temp }}/petclinic-image.tar
+          if-no-files-found: error
+          retention-days: 5

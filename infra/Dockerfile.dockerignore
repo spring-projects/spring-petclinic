@@ -1,0 +1,3 @@
+# Contexto mínimo para infra/Dockerfile: solo el JAR empaquetado.
+*
+!target/spring-petclinic-*.jar
