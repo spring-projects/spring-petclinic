@@ -229,12 +229,26 @@ con la de Maven para el SBOM generado en `security/sbom/sbom.cdx.json`.
 
 ### Protección de la rama main
 
-Persona 1 confirmó que la configuración de protección está aplicada a
-`main`. La captura muestra el requisito de pull request con una
-aprobación, los checks obligatorios habilitados y la actualización de
-la rama antes de fusionar. Para este control se conserva la captura 21.
+La primera captura de este control mostraba el formulario de un ruleset
+que no llegó a guardarse. El 29 de noviembre la API de GitHub respondía
+*Branch not protected* para `main` y no había rulesets, así que la
+protección no estaba activa. Ese mismo día se configuró una regla de
+protección de rama y las capturas 21 y 21b se reemplazaron por la
+configuración vigente:
 
-[Configuración de revisión y checks](21-proteccion-main.png)
+- Cambios solo por pull request, con 1 aprobación.
+- La rama debe estar al día con `main` antes de fusionar.
+- Checks obligatorios: `secretos`, `sast`, `sca`, `build (17)`, `build` y
+  `dast`.
+- Force push y borrado de la rama bloqueados.
+- La regla no se aplica a administradores.
+
+La configuración se puede verificar con
+`gh api repos/f-magdiel/spring-petclinic/branches/main/protection`. El
+detalle está en la [política de bloqueo](../security/politica-de-bloqueo.md#protección-de-la-rama-main).
+
+[Pull request y aprobación obligatorios](21-proteccion-main.png) ·
+[Checks obligatorios y rama al día](21b-proteccion-main-checks.png)
 
 ### Validación de Dependabot
 
