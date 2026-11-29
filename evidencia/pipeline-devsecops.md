@@ -348,3 +348,63 @@ push en lugar de revertirlo. Así el valor falso no llega a `develop` ni a
 [Corrida en verde](https://github.com/f-magdiel/spring-petclinic/actions/runs/46311719546) ·
 [Corrida #76 bloqueada](https://github.com/f-magdiel/spring-petclinic/actions/runs/46312139338) ·
 [PR #36](https://github.com/f-magdiel/spring-petclinic/pull/36)
+
+## ZAP full scan local
+
+**Alcance.** El full scan se ejecutó en local contra la instancia propia:
+la imagen `infra/Dockerfile` en una red de Docker aislada, sin exponer el
+servicio fuera del equipo. A diferencia del baseline del pipeline, incluye
+el escaneo activo (inyección SQL, XSS, path traversal, SSRF, Log4Shell,
+Spring4Shell, entre otras). Se usaron la misma imagen de ZAP 2.17.1 fijada
+por digest y las mismas reglas de [`.zap/rules.tsv`](../.zap/rules.tsv).
+
+```bash
+./mvnw -DskipTests package
+docker build -f infra/Dockerfile -t petclinic:local .
+docker network create dast
+docker run -d --name petclinic-dast --network dast petclinic:local
+mkdir -p zap && chmod 777 zap && cp .zap/rules.tsv zap/
+docker run --rm --shm-size=2g --network dast -v "$PWD/zap:/zap/wrk:rw" \
+  ghcr.io/zaproxy/zaproxy@sha256:d0fa70b1d435b883ed66ab97f8b50a5406dc75e9fbaeef80a8884293c8f9437c \
+  zap-full-scan.py -t http://petclinic-dast:8080 -c rules.tsv -m 3 -T 45 \
+  -z "-config scanner.threadPerHost=2" \
+  -r zap-full-scan.html -J zap-full-scan.json -w zap-full-scan.md
+```
+
+**API scan.** No aplica: PetClinic no expone una especificación OpenAPI.
+`/v3/api-docs`, `/v2/api-docs`, `/openapi.json` y `/swagger-ui.html`
+responden 404.
+
+**Ejecución.** El primer intento terminó con código 3: la regla de XSS
+basado en DOM (40026) abre Firefox dentro del contenedor y, con la memoria
+compartida por defecto de Docker (64 MB), el navegador dejó de responder y
+ZAP se detuvo. El segundo intento usó `--shm-size=2g` y dos hilos por host,
+conservó todas las reglas y terminó con código 2, que en ZAP significa
+avisos sin fallos.
+
+**Resultado observado.** 0 alertas High, 5 Medium, 7 Low y 4 informativas.
+Ninguna regla `FAIL` se activó y 133 reglas pasaron, entre ellas las de
+inyección SQL (40018 a 40022 y 40027), XSS reflejado, persistente y basado
+en DOM (40012, 40014, 40016, 40017 y 40026), path traversal (6), inclusión
+remota de archivos (7), SSRF (40046), Log4Shell (40043) y Spring4Shell
+(40045).
+
+[Reporte HTML](dast/zap-full-scan.html) ·
+[Reporte JSON](dast/zap-full-scan.json) ·
+[Reporte Markdown](dast/zap-full-scan.md)
+
+## Análisis de cinco hallazgos DAST para la entrega final
+
+| Hallazgo | Clasificación | Análisis y evidencia |
+|---|---|---|
+| Falta de token anti-CSRF (10202 pasiva y 20012 activa, Medium) | Verdadero positivo | El formulario `add-owner-form` de `/owners/new` se envía por POST sin token, y la regla activa confirmó que el servidor acepta el envío. Lo mismo aplica a los formularios de edición de dueños, mascotas y visitas. Una página externa podría hacer que el navegador del personal cree o modifique registros. Corresponde a la amenaza T4 y al requisito ASVS #6 (V4.2.2). La mitigación es Spring Security con protección CSRF y SameSite en la cookie. Queda abierto y documentado como `WARN` hasta incorporar autenticación. |
+| CSP no configurada (10038, Medium) | Verdadero positivo | Ninguna respuesta HTML envía `Content-Security-Policy`. Sin CSP, si apareciera un XSS no habría una segunda barrera que limite qué scripts se ejecutan. El riesgo actual es bajo: Thymeleaf escapa la salida y las reglas activas de XSS (40012, 40014, 40016, 40017 y 40026) no encontraron explotación. La mitigación es definir una CSP restrictiva (`default-src 'self'`). |
+| Falta de protección contra clickjacking (10020, Medium) | Verdadero positivo | Las páginas no envían `X-Frame-Options` ni `frame-ancestors`. Un sitio externo podría cargar PetClinic en un iframe invisible y engañar al usuario para que pulse botones de los formularios. La mitigación es `X-Frame-Options: DENY` o `frame-ancestors 'none'` en la CSP. Se agrupa con 10021, 10063 y 90004 como cabeceras de seguridad ausentes, candidatas a remediación. |
+| Fuga de información de Spring Actuator (40042, Medium) | Falso positivo en cuanto al riesgo | ZAP detectó que `/actuator/health` responde. La respuesta solo contiene `{"groups":["liveness","readiness"],"status":"UP"}`, sin detalles de componentes. La exposición es intencional: la usan el `HEALTHCHECK` de la imagen y el job `dast`. La prueba confirma que la corrección del PR #2 se mantiene: solo `health` e `info` están expuestos, y `/actuator/env`, `/actuator/heapdump` y `/actuator/beans` responden 404 (amenaza T10). |
+| Divulgación de errores en `/oups` (10023 y 90022, Low) | Verdadero positivo de bajo impacto | `/oups` es una ruta de demostración que lanza una excepción a propósito y responde 500. La página HTML solo muestra "Something happened... An internal server error occurred." y la respuesta JSON contiene `timestamp`, `status`, `error` y `path`, sin traza ni clase de excepción. Confirma que la mitigación de la amenaza T9 funciona. Para producción se recomienda retirar la ruta. |
+
+El hallazgo 10031 (atributo HTML controlado por el usuario en la búsqueda
+por apellido) es informativo: ZAP señala que el parámetro `lastName` se
+refleja en el valor del campo, pero las reglas activas de XSS no lograron
+inyectar código porque Thymeleaf escapa el valor. Se clasifica como falso
+positivo y queda como caso del plan de pentest.
