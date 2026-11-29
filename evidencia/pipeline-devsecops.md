@@ -249,3 +249,37 @@ un máximo de cinco PR de actualización abiertos.
 
 Persona 1 confirmó el envío a Persona 3 de los enlaces al SBOM, el
 reporte de licencias, el resultado de Grype y el VEX para la priorización.
+
+## Construcción de la imagen de contenedor
+
+**Entregable.** [`infra/Dockerfile`](../infra/Dockerfile) construye la
+imagen de ejecución a partir de `eclipse-temurin:17-jre-noble`, fijada por
+el digest de su índice multiplataforma. La imagen crea el usuario de
+sistema `10001` sin shell de inicio, copia el JAR como propiedad de root
+para que el proceso no pueda modificarlo y declara un `HEALTHCHECK` contra
+`/actuator/health`. [`infra/Dockerfile.dockerignore`](../infra/Dockerfile.dockerignore)
+limita el contexto de construcción al JAR.
+
+**Pipeline.** El job `sca` publica como artefacto `petclinic-jar` el mismo
+JAR que empaquetó, probó sin clustering y escaneó con Grype. El job
+`build` depende de `secretos`, `sast` y `sca`, construye `petclinic:ci` con
+ese JAR, falla si la imagen se ejecuta como root y publica la imagen como
+artefacto `petclinic-image` para los jobs `iac` y `dast`. Así el SBOM y el
+VEX describen el binario que contiene la imagen.
+
+**Verificación local.** El contenedor arrancó con
+`uid=10001(petclinic)`, `/actuator/health` respondió `UP`, `/` y `/owners`
+respondieron 200 y Docker marcó el healthcheck como `healthy`. Un intento
+de modificar `/app/app.jar` desde el contenedor terminó en
+`Permission denied`.
+
+**Resultado observado.** En la corrida DevSecOps #69 del PR #34 hacia
+`develop`, `secretos`, `sast` y `sca` pasaron y `build` terminó en verde en
+22 segundos. La corrida publicó `petclinic-image` (152 MB) y
+`petclinic-jar` (57.2 MB) junto con `sbom.cdx.json` y `license-report`. El
+paso de verificación registró `Usuario de la imagen: 10001:10001`.
+
+[Diagrama de jobs y artefactos de la corrida #69](23-build-imagen-artefactos.png) ·
+[Verificación de usuario no root en el job `build`](24-build-usuario-no-root.png) ·
+[Corrida #69](https://github.com/f-magdiel/spring-petclinic/actions/runs/46307133311) ·
+[PR #34](https://github.com/f-magdiel/spring-petclinic/pull/34)
