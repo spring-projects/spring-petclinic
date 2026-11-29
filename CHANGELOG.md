@@ -14,6 +14,7 @@ Formato baseado em [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/) e
 - Teste de aceitação com Selenium (`OwnerRegistrationAT`, profile Maven `acceptance`) e `ci/acceptance.sh`, que sobe a aplicação e o Chrome em containers, roda o teste e remove os containers. Usa um Dockerfile provisório (`ci/acceptance.Dockerfile`) até o Dockerfile da P5.
 - `Jenkinsfile`: o estágio *Teste de aceitação* publica o relatório JUnit e os screenshots de falha.
 - Seção 6 (Relatório de Status e Auditorias) do Plano de GC.
+- Plano de GC consolidado no modelo RUP (versão 1.0) em `docs/plano-gc/plano-gc.pdf`, com a fonte HTML e o script que gera o PDF em `docs/plano-gc/pdf/`.
 
 ### Alterado
 - Versão do projeto: `4.0.0-SNAPSHOT` (upstream) → `1.0.0-SNAPSHOT`.

@@ -1,0 +1,884 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<title>Plano de Gerenciamento de Configuração</title>
+<style>
+@page {
+  size: A4;
+  margin: 2.3cm 1.8cm 2cm 1.9cm;
+  @top-left { content: "Spring PetClinic (petclinic-cicd)\A Plano de Gerenciamento de Configuração"; white-space: pre; font: 8.5pt Arial, sans-serif; color: #333; vertical-align: bottom; padding-bottom: 6pt; }
+  @top-right { content: "Versão: 1.0\A Data: 29/11/2026"; white-space: pre; text-align: right; font: 8.5pt Arial, sans-serif; color: #333; vertical-align: bottom; padding-bottom: 6pt; }
+  @bottom-left { content: "Confidencial"; font: 8.5pt Arial, sans-serif; color: #333; }
+  @bottom-center { content: "PUC Minas, 2026"; font: 8.5pt Arial, sans-serif; color: #333; }
+  @bottom-right { content: "Página " counter(page) " de " counter(pages); font: 8.5pt Arial, sans-serif; color: #333; }
+}
+@page :first {
+  @top-left { content: none; } @top-right { content: none; }
+  @bottom-left { content: none; } @bottom-center { content: none; } @bottom-right { content: none; }
+}
+* { box-sizing: border-box; }
+html { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+body { font-family: Arial, Helvetica, sans-serif; font-size: 9.5pt; line-height: 1.32; color: #000; margin: 0; background: #fff; }
+.cover { height: 24.5cm; display: flex; flex-direction: column; break-after: page; }
+.cover .org { text-align: right; font-size: 13pt; font-weight: bold; margin-top: 1cm; }
+.cover .org small { display: block; font-weight: normal; font-size: 10.5pt; margin-top: 4pt; }
+.cover .title { margin-top: 6cm; text-align: right; }
+.cover .title .p { font-size: 22pt; font-weight: bold; }
+.cover .title .d { font-size: 22pt; font-weight: bold; margin-top: 10pt; }
+.cover .title .v { font-size: 14pt; margin-top: 18pt; }
+.cover .team { margin-top: auto; font-size: 10pt; }
+.cover .team table { width: 100%; }
+.pagebreak { break-before: page; }
+h1.doc { font-size: 18pt; text-align: center; margin: 0 0 18pt; }
+h1 { font-size: 13pt; margin: 14pt 0 5pt; break-after: avoid; }
+h2 { font-size: 11.5pt; margin: 11pt 0 4pt; break-after: avoid; }
+h3 { font-size: 10pt; margin: 9pt 0 3pt; break-after: avoid; }
+h4 { font-size: 9.5pt; margin: 7pt 0 2pt; break-after: avoid; font-style: italic; }
+p { margin: 0 0 5pt; text-align: justify; }
+ul, ol { margin: 0 0 7pt; padding-left: 20pt; }
+li { margin-bottom: 2pt; }
+table { border-collapse: collapse; width: 100%; margin: 4pt 0 9pt; font-size: 8pt; line-height: 1.25; break-inside: auto; }
+tr { break-inside: avoid; }
+th, td { border: 0.6pt solid #000; padding: 2pt 4pt; vertical-align: top; text-align: left; }
+th { background: #e6e6e6; }
+caption { caption-side: top; text-align: left; font-weight: bold; font-size: 9pt; padding-bottom: 3pt; }
+code { font-family: Consolas, "Courier New", monospace; font-size: 0.92em; }
+td code, th code, li code, p code { overflow-wrap: anywhere; }
+td, th { overflow-wrap: break-word; }
+pre { font-family: Consolas, "Courier New", monospace; font-size: 8pt; background: #f3f3f3; border: 0.6pt solid #bbb; padding: 6pt 8pt; white-space: pre-wrap; break-inside: avoid; margin: 4pt 0 10pt; }
+figure { margin: 8pt 0 14pt; text-align: center; break-inside: avoid; }
+figure img { max-width: 100%; max-height: 9cm; border: 0.6pt solid #999; }
+figcaption { font-size: 9pt; margin-top: 4pt; text-align: center; }
+figcaption b { display: block; }
+.toc { width: 100%; border: none; font-size: 9pt; line-height: 1.15; }
+.toc td { border: none; padding: 0.6pt 0; }
+.toc td.n { text-align: right; width: 1.2cm; }
+.toc tr.l2 td:first-child { padding-left: 14pt; }
+.toc tr.l3 td:first-child { padding-left: 28pt; }
+.toc tr.l1 td { font-weight: bold; padding-top: 3pt; }
+.note { border-left: 3pt solid #555; padding: 3pt 8pt; background: #f5f5f5; font-size: 9.5pt; margin: 4pt 0 10pt; }
+.check { list-style: none; padding-left: 6pt; }
+table.ic td:first-child, table.nc td:first-child { white-space: nowrap; }
+table.nc { font-size: 8.5pt; table-layout: fixed; }
+table.keep { break-inside: avoid; }
+table.mx td, table.mx th { text-align: center; }
+table.mx td:first-child, table.mx th:first-child { text-align: left; }
+.legend { font-size: 8.5pt; margin: -6pt 0 10pt; }
+figure.diagram svg { width: 100%; height: auto; }
+figure.diagram { margin: 6pt 0 12pt; }
+.check li::before { content: "☐  "; }
+p.lead { break-after: avoid; }
+.check li { break-inside: avoid; }
+.figs { display: grid; grid-template-columns: 1fr 1fr; gap: 4pt 12pt; align-items: start; margin: 4pt 0 8pt; }
+.figs figure { margin: 0 0 6pt; }
+.figs figure img { max-height: 5.3cm; }
+.figs figcaption { font-size: 7.5pt; }
+</style>
+</head>
+<body>
+
+<!-- ================= CAPA ================= -->
+<section class="cover">
+  <div class="org">Pontifícia Universidade Católica de Minas Gerais
+    <small>Gerência de Configuração e Evolução de Software · Trabalho Prático 1</small></div>
+  <div class="title">
+    <div class="p">Spring PetClinic (petclinic-cicd)</div>
+    <div class="d">Plano de Gerenciamento de Configuração</div>
+    <div class="v">Versão 1.0</div>
+  </div>
+  <div class="team">
+    <table>
+      <tr><th style="width:3cm">Identificador</th><td>PGC-PETCLINIC-CICD</td><th style="width:2cm">Data</th><td>29/11/2026</td></tr>
+      <tr><th>Repositório</th><td colspan="3"><code>https://github.com/VitorCostaVianna/petclinic-cicd</code></td></tr>
+    </table>
+    <table>
+  <thead><tr><th style="width:2cm">Papel</th><th>Integrante</th><th style="width:4cm">Usuário GitHub</th></tr></thead>
+  <tbody>
+      <tr><td>P1</td><td>Vitor Costa Vianna</td><td>VitorCostaVianna</td></tr>
+      <tr><td>P2</td><td>Joaquim Vilela</td><td>JoaquimGCVS</td></tr>
+      <tr><td>P3</td><td>Arthur Astolfi Cardoso</td><td>ArthurAstolfi</td></tr>
+      <tr><td>P4</td><td>Arlindo Junior</td><td>ArlindoSPJr</td></tr>
+      <tr><td>P5</td><td>Gabriel N. V. Resende</td><td>gnvr29</td></tr>
+    </tbody>
+</table>
+  </div>
+</section>
+
+<!-- ================= HISTÓRICO ================= -->
+<h1 class="doc">Histórico da Revisão</h1>
+<table>
+  <thead><tr><th style="width:2.4cm">Data</th><th style="width:1.6cm">Versão</th><th>Descrição</th><th style="width:3.4cm">Autor</th></tr></thead>
+  <tbody>
+  <tr><td>16/11/2026</td><td>0.1</td><td>Versão inicial das seções de introdução, identificação dos itens de configuração e baselines (PR #1).</td><td>Vitor Costa Vianna (P1)</td></tr>
+  <tr><td>17/11/2026</td><td>0.2</td><td>Papéis, ferramentas e ambiente Jenkins, com evidências da configuração (PR #2).</td><td>Joaquim Vilela (P2)</td></tr>
+  <tr><td>18/11/2026</td><td>0.3</td><td>Controle de mudanças, com evidências do pipeline bloqueando mudanças (PR #4).</td><td>Arthur Astolfi Cardoso (P3)</td></tr>
+  <tr><td>25/11/2026</td><td>0.4</td><td>Relatório de status e auditorias (PR #5).</td><td>Arlindo Junior (P4)</td></tr>
+  <tr><td>29/11/2026</td><td>1.0</td><td>Consolidação das seções no modelo RUP de Plano de Gerenciamento de Configuração; inclusão de matriz de responsabilidades, questões de infraestrutura, CCB, armazenamento e release, indicadores, marcos, treinamento e controle de fornecedores; atualização dos ICs já entregues (fecha NC-01); registro da NC-05; revisão de consistência com o repositório.</td><td>Vitor Costa Vianna (P1)</td></tr>
+</tbody>
+</table>
+
+<!-- ================= ÍNDICE ================= -->
+<h1 class="doc" style="margin:16pt 0 8pt">Índice</h1>
+<table class="toc">
+  <tr class="l1"><td>1. Introdução</td><td class="n">{{pg:s1}}</td></tr>
+  <tr class="l2"><td>1.1 Objetivo</td><td class="n">{{pg:s1-1}}</td></tr>
+  <tr class="l2"><td>1.2 Escopo</td><td class="n">{{pg:s1-2}}</td></tr>
+  <tr class="l2"><td>1.3 Definições, Acrônimos e Abreviações</td><td class="n">{{pg:s1-3}}</td></tr>
+  <tr class="l2"><td>1.4 Referências</td><td class="n">{{pg:s1-4}}</td></tr>
+  <tr class="l2"><td>1.5 Visão Geral</td><td class="n">{{pg:s1-5}}</td></tr>
+  <tr class="l1"><td>2. Gerenciamento de Configuração de Software</td><td class="n">{{pg:s2}}</td></tr>
+  <tr class="l2"><td>2.1 Organização, Responsabilidades e Interfaces</td><td class="n">{{pg:s2-1}}</td></tr>
+  <tr class="l2"><td>2.2 Ferramentas, Ambiente e Infraestrutura</td><td class="n">{{pg:s2-2}}</td></tr>
+  <tr class="l3"><td>2.2.1 Ferramentas</td><td class="n">{{pg:s2-2-1}}</td></tr>
+  <tr class="l3"><td>2.2.2 Ambientes</td><td class="n">{{pg:s2-2-2}}</td></tr>
+  <tr class="l3"><td>2.2.3 Ambiente Jenkins</td><td class="n">{{pg:s2-2-3}}</td></tr>
+  <tr class="l3"><td>2.2.4 Job e Gatilhos</td><td class="n">{{pg:s2-2-4}}</td></tr>
+  <tr class="l3"><td>2.2.5 Etapas e Credenciais do Pipeline</td><td class="n">{{pg:s2-2-5}}</td></tr>
+  <tr class="l3"><td>2.2.6 Validação e Retenção</td><td class="n">{{pg:s2-2-6}}</td></tr>
+  <tr class="l3"><td>2.2.7 Questões de Infraestrutura</td><td class="n">{{pg:s2-2-7}}</td></tr>
+  <tr class="l3"><td>2.2.8 Evidências da Configuração</td><td class="n">{{pg:s2-2-8}}</td></tr>
+  <tr class="l1"><td>3. O Programa de Gerenciamento de Configuração</td><td class="n">{{pg:s3}}</td></tr>
+  <tr class="l2"><td>3.1 Identificação da Configuração</td><td class="n">{{pg:s3-1}}</td></tr>
+  <tr class="l3"><td>3.1.1 Métodos de Identificação</td><td class="n">{{pg:s3-1-1}}</td></tr>
+  <tr class="l3"><td>3.1.2 Linhas de Base do Projeto</td><td class="n">{{pg:s3-1-2}}</td></tr>
+  <tr class="l2"><td>3.2 Configuração e Controle de Alterações</td><td class="n">{{pg:s3-2}}</td></tr>
+  <tr class="l3"><td>3.2.1 Processamento e Aprovação de Controles de Mudanças</td><td class="n">{{pg:s3-2-1}}</td></tr>
+  <tr class="l3"><td>3.2.2 CCB (Conselho de Controle de Mudanças)</td><td class="n">{{pg:s3-2-2}}</td></tr>
+  <tr class="l2"><td>3.3 Contabilidade do Status de Configuração</td><td class="n">{{pg:s3-3}}</td></tr>
+  <tr class="l3"><td>3.3.1 Armazenamento de Mídia do Projeto e Processo de Release</td><td class="n">{{pg:s3-3-1}}</td></tr>
+  <tr class="l3"><td>3.3.2 Relatórios e Auditorias</td><td class="n">{{pg:s3-3-2}}</td></tr>
+  <tr class="l1"><td>4. Marcos</td><td class="n">{{pg:s4}}</td></tr>
+  <tr class="l1"><td>5. Treinamento e Recursos</td><td class="n">{{pg:s5}}</td></tr>
+  <tr class="l1"><td>6. Controle de Software do Subfornecedor e do Fornecedor</td><td class="n">{{pg:s6}}</td></tr>
+</table>
+
+<!-- ================= 1 ================= -->
+<h1 class="doc pagebreak">Plano de Gerenciamento de Configuração</h1>
+
+<h1 id="s1">1. Introdução</h1>
+<p>Esta introdução apresenta o objetivo, o escopo, os termos usados, as referências e a organização deste Plano de Gerenciamento de Configuração do projeto <b>petclinic-cicd</b>, um fork do Spring PetClinic usado como objeto de estudo no Trabalho Prático 1 da disciplina Gerência de Configuração e Evolução de Software.</p>
+
+<h2 id="s1-1">1.1 Objetivo</h2>
+<p>Este documento define como a configuração do <b>Spring PetClinic (fork <code>petclinic-cicd</code>)</b> é gerenciada ao longo do trabalho: o que é controlado, quem controla, como as mudanças entram no repositório e como as versões são identificadas e entregues. Seu objetivo é garantir rastreabilidade, integridade e reprodutibilidade do build, dos testes e da implantação, que são automatizados por um pipeline no Jenkins.</p>
+<p>Público-alvo: os cinco integrantes do grupo, o professor da disciplina e quem for avaliar o projeto.</p>
+
+<h2 id="s1-2">1.2 Escopo</h2>
+<p><b>Dentro do escopo:</b></p>
+<ul>
+  <li>Código-fonte da aplicação (Java 17, Spring Boot 4.1.0, Maven, H2 em memória).</li>
+  <li>Scripts de build e do pipeline (<code>pom.xml</code>, <code>Jenkinsfile</code>, Dockerfiles, scripts em <code>ci/</code>).</li>
+  <li>Testes automatizados de unidade, integração e aceitação, e o inventário desses testes.</li>
+  <li>Configuração versionada do servidor Jenkins (<code>docker-compose.jenkins.yml</code>, <code>jenkins/</code>).</li>
+  <li>Documentação do projeto e este Plano.</li>
+  <li>Artefatos gerados: <code>.jar</code> e imagem Docker versionada.</li>
+</ul>
+<p><b>Fora do escopo:</b></p>
+<ul>
+  <li>Evolução funcional do PetClinic: a aplicação é usada como objeto de estudo e não ganha funcionalidades novas.</li>
+  <li>Bancos MySQL e PostgreSQL do upstream (o pipeline usa apenas H2).</li>
+  <li>Configuração do ambiente de produção além do deploy gratuito/container exigido pelo trabalho.</li>
+</ul>
+<p><b>Tamanho do projeto:</b> o código da aplicação tem 30 arquivos Java em <code>src/main/java</code> (entidades, repositórios, controladores, validadores, formatadores e configuração), com cerca de 79 métodos, acima do mínimo do trabalho (10 classes e 20 métodos). O projeto tem testes de unidade, integração e aceitação, todos já versionados na <code>main</code> (seção 3.1.1, IC-05 a IC-08).</p>
+<p><b>Ciclo de vida coberto:</b> do commit na <code>main</code> até a entrega ao usuário (build → testes de unidade e integração → cobertura → teste de aceitação → lançamento).</p>
+
+<h2 id="s1-3">1.3 Definições, Acrônimos e Abreviações</h2>
+<table>
+  <thead><tr><th style="width:3cm">Termo</th><th>Definição</th></tr></thead>
+  <tbody>
+  <tr><td>GC / CM</td><td>Gerência (ou Gerenciamento) de Configuração / <i>Configuration Management</i></td></tr>
+  <tr><td>IC</td><td>Item de Configuração: artefato sob controle de versão e de mudança, identificado como <code>IC-NN</code> (seção 3.1.1)</td></tr>
+  <tr><td>Baseline (linha de base)</td><td>Versão aprovada de um conjunto de ICs, usada como base para as próximas; identificada como <code>BL-N</code> (seção 3.1.2)</td></tr>
+  <tr><td>P1 a P5</td><td>Identificação dos cinco integrantes do grupo e de seus papéis (seção 2.1)</td></tr>
+  <tr><td>RC</td><td>Candidata a release (<i>release candidate</i>), marcada com tag <code>vX.Y.Z-rc.N</code></td></tr>
+  <tr><td>SNAPSHOT</td><td>Sufixo Maven de versão em desenvolvimento (ex.: <code>1.0.0-SNAPSHOT</code>), ainda não lançada</td></tr>
+  <tr><td>CCB</td><td>Conselho de Controle de Mudanças (<i>Change Control Board</i>)</td></tr>
+  <tr><td>CI/CD</td><td>Integração Contínua / Entrega (ou Implantação) Contínua</td></tr>
+  <tr><td>PR</td><td>Pull Request: pedido de integração de uma branch à <code>main</code></td></tr>
+  <tr><td>SemVer</td><td>Versionamento Semântico (<code>MAJOR.MINOR.PATCH</code>)</td></tr>
+  <tr><td>Tag</td><td>Marca imutável no Git que identifica uma versão (<code>vX.Y.Z</code>)</td></tr>
+  <tr><td>Pipeline</td><td>Sequência automatizada de estágios executada pelo Jenkins</td></tr>
+  <tr><td>IT</td><td>Teste de integração (<code>*IT.java</code>), executado pelo maven-failsafe-plugin</td></tr>
+  <tr><td>AT</td><td>Teste de aceitação (<code>*AT.java</code>), executado com Selenium pelo <code>ci/acceptance.sh</code></td></tr>
+  <tr><td>FCA / PCA</td><td>Auditoria Funcional / Física de Configuração (<i>Functional / Physical Configuration Audit</i>)</td></tr>
+  <tr><td>JaCoCo</td><td>Ferramenta de medição de cobertura de código Java usada no estágio <i>Cobertura</i></td></tr>
+  <tr><td>Multibranch Pipeline</td><td>Tipo de job do Jenkins que descobre as branches e tags do repositório e executa o <code>Jenkinsfile</code> de cada uma</td></tr>
+  <tr><td>SBOM</td><td>Lista de componentes de software (<i>Software Bill of Materials</i>) gerada no build, no formato CycloneDX</td></tr>
+  <tr><td>NC</td><td>Não conformidade encontrada em auditoria</td></tr>
+  <tr><td>DinD</td><td>Docker-in-Docker: daemon Docker executado dentro de um container</td></tr>
+  <tr><td>Upstream</td><td>Repositório original <code>spring-projects/spring-petclinic</code></td></tr>
+  <tr><td>Fork</td><td>Cópia do upstream na conta do grupo (<code>petclinic-cicd</code>)</td></tr>
+  <tr><td>RUP</td><td>Rational Unified Process</td></tr>
+  <tr><td>DATASUS</td><td>Departamento de Informática do SUS, cujo modelo de plano de GC foi usado como exemplo de referência</td></tr>
+</tbody>
+</table>
+
+<h2 id="s1-4">1.4 Referências</h2>
+<ol>
+  <li>Spring PetClinic. spring-projects, GitHub. <code>https://github.com/spring-projects/spring-petclinic</code></li>
+  <li>Plano de Gerenciamento de Configuração: gabarito <code>rup_cmpln.dot</code>, Rational Unified Process (modelo fornecido na disciplina).</li>
+  <li>Exemplos de Plano de Gerenciamento de Configuração fornecidos na disciplina: modelo do DATASUS e plano do Wylie College (RUP).</li>
+  <li>IEEE Std 828-2012: IEEE Standard for Configuration Management in Systems and Software Engineering. IEEE.</li>
+  <li>Versionamento Semântico 2.0.0. <code>https://semver.org/lang/pt-BR/</code></li>
+  <li>Conventional Commits 1.0.0. <code>https://www.conventionalcommits.org/pt-br/</code></li>
+  <li>Keep a Changelog 1.1.0. <code>https://keepachangelog.com/pt-BR/1.1.0/</code></li>
+  <li>Documentação do Jenkins. <code>https://www.jenkins.io/doc/</code></li>
+  <li><code>CONTRIBUTING.md</code> e <code>CHANGELOG.md</code> do repositório <code>petclinic-cicd</code> (fluxo de branches, commits, convenção de testes e histórico de mudanças).</li>
+  <li><code>docs/inventario-testes.md</code> do repositório <code>petclinic-cicd</code> (testes existentes e do grupo).</li>
+</ol>
+<p>Os itens 9 e 10 estão no repositório do projeto (seção 3.1.1, IC-14, IC-16 e IC-19) e podem ser obtidos em qualquer baseline pela tag correspondente.</p>
+
+<h2 id="s1-5">1.5 Visão Geral</h2>
+<p>O documento segue a estrutura do gabarito RUP. A tabela abaixo indica o conteúdo de cada seção e o integrante responsável pela redação original. As seções foram escritas em Markdown no repositório (<code>docs/plano-gc/</code>) e consolidadas neste documento pelo P1, que acrescentou os itens exigidos pelo modelo que não constavam das seções originais.</p>
+<table class="keep">
+  <thead><tr><th style="width:1.6cm">Seção</th><th>Conteúdo</th><th style="width:4.6cm">Responsável</th></tr></thead>
+  <tbody>
+  <tr><td>1</td><td>Introdução: objetivo, escopo, termos, referências</td><td>P1</td></tr>
+  <tr><td>2.1</td><td>Organização, papéis e responsabilidades</td><td>P2; matriz de responsabilidades: P1</td></tr>
+  <tr><td>2.2</td><td>Ferramentas, ambiente Jenkins e infraestrutura</td><td>P2; questões de infraestrutura (2.2.7): P1</td></tr>
+  <tr><td>3.1.1</td><td>Identificação dos itens de configuração</td><td>P1</td></tr>
+  <tr><td>3.1.2</td><td>Linhas de base (baselines) e esquema de versões</td><td>P1</td></tr>
+  <tr><td>3.2.1</td><td>Processamento e aprovação de mudanças</td><td>P3</td></tr>
+  <tr><td>3.2.2</td><td>CCB e autoridade de aprovação por IC</td><td>P3 (autoridade por IC); P1 (níveis e procedimento)</td></tr>
+  <tr><td>3.3.1</td><td>Armazenamento, retenção e processo de release</td><td>P1</td></tr>
+  <tr><td>3.3.2</td><td>Relatório de status e auditorias</td><td>P4; indicadores e NC-05: P1</td></tr>
+  <tr><td>4</td><td>Marcos e atualização do Plano</td><td>P1</td></tr>
+  <tr><td>5</td><td>Treinamento e recursos</td><td>P1</td></tr>
+  <tr><td>6</td><td>Controle de software de fornecedores (upstream e dependências)</td><td>P1</td></tr>
+</tbody>
+</table>
+<p>A seção de releases, marcos e cronograma estava originalmente atribuída à P5. Como os artefatos de lançamento ainda não estão no repositório, o P1 redigiu as seções 3.3.1 e 4 a partir do <code>Jenkinsfile</code> e do histórico do repositório, e os itens que dependem do <code>Dockerfile</code>, da imagem e do deploy aparecem como pendentes. A forma de evolução deste Plano (quando e como ele é atualizado) está na seção 4.</p>
+
+<!-- ================= 2 ================= -->
+<h1 id="s2">2. Gerenciamento de Configuração de Software</h1>
+
+<h2 id="s2-1">2.1 Organização, Responsabilidades e Interfaces</h2>
+<p>O grupo tem cinco integrantes, identificados de P1 a P5. Cada um é dono de um conjunto de itens de configuração (seção 3.1.1) e redige uma parte deste Plano.</p>
+<table>
+  <thead><tr><th style="width:4.2cm">Papel</th><th>Responsabilidades</th></tr></thead>
+  <tbody>
+  <tr><td>P1 — Repositório, GC e testes de integração</td><td>Mantém o repositório, as convenções de branches e versões, o build Maven e os testes de integração (<code>*IT</code>). É o responsável pela GC: cria as tags de baseline, administra a proteção da <code>main</code> e consolida este Plano em PDF, além do <code>.zip</code> do repositório.</td></tr>
+  <tr><td>P2 — Jenkins e integração contínua</td><td>Mantém o Jenkins em Docker, os plugins e gatilhos, e o <code>Jenkinsfile</code>. Orquestra build, testes, cobertura, aceite e lançamento conforme os artefatos entregues pelos demais integrantes.</td></tr>
+  <tr><td>P3 — Testes de unidade</td><td>Escreve os testes unitários do grupo, fornece os resultados e a cobertura JaCoCo ao Jenkins e redige o controle de mudanças.</td></tr>
+  <tr><td>P4 — Aceitação e apresentação</td><td>Mantém o teste de aceitação Selenium e sua execução no pipeline. Redige o relatório de status e as auditorias e prepara os slides.</td></tr>
+  <tr><td>P5 — Lançamento</td><td>Mantém o Dockerfile da aplicação, a publicação da imagem, o deploy e o procedimento de rollback.</td></tr>
+  <tr><td>Revisor de Pull Request</td><td>Revisa mudanças de outro integrante e verifica os resultados automatizados disponíveis antes da integração.</td></tr>
+  <tr><td>Administrador do GitHub</td><td>Mantém os colaboradores e as regras de proteção da <code>main</code> (P1). A configuração de proteção não é feita pelo Jenkins.</td></tr>
+</tbody>
+</table>
+<p>A matriz abaixo relaciona as atividades de GC deste Plano a cada integrante (R = responsável; P = participa).</p>
+<table class="mx keep">
+  <thead><tr><th>Atividade de GC</th><th style="width:1.3cm">P1</th><th style="width:1.3cm">P2</th><th style="width:1.3cm">P3</th><th style="width:1.3cm">P4</th><th style="width:1.3cm">P5</th><th style="width:1.6cm">Seção</th></tr></thead>
+  <tbody>
+  <tr><td>Identificação dos ICs e convenções de nomes</td><td>R</td><td></td><td></td><td></td><td></td><td>3.1.1</td></tr>
+  <tr><td>Administração do repositório e proteção da <code>main</code></td><td>R</td><td></td><td></td><td></td><td></td><td>3.1.1</td></tr>
+  <tr><td>Criação das tags de baseline (BL-2, BL-3)</td><td>R</td><td></td><td></td><td></td><td>P</td><td>3.1.2</td></tr>
+  <tr><td>Manutenção do Jenkins e do <code>Jenkinsfile</code></td><td></td><td>R</td><td></td><td></td><td></td><td>2.2</td></tr>
+  <tr><td>Testes de unidade e cobertura</td><td></td><td></td><td>R</td><td></td><td></td><td>3.1.1</td></tr>
+  <tr><td>Testes de integração</td><td>R</td><td></td><td></td><td></td><td></td><td>3.1.1</td></tr>
+  <tr><td>Teste de aceitação</td><td></td><td></td><td></td><td>R</td><td></td><td>3.1.1</td></tr>
+  <tr><td>Revisão e aprovação de PR</td><td>P</td><td>P</td><td>P</td><td>P</td><td>P</td><td>3.2.1</td></tr>
+  <tr><td>CCB pleno (decisões do grupo)</td><td>R</td><td>P</td><td>P</td><td>P</td><td>P</td><td>3.2.2</td></tr>
+  <tr><td>Relatório de status</td><td></td><td></td><td></td><td>R</td><td></td><td>3.3.2</td></tr>
+  <tr><td>Auditoria funcional (integrante que não é autor da versão)</td><td>P</td><td>P</td><td>P</td><td>P</td><td>P</td><td>3.3.2</td></tr>
+  <tr><td>Auditoria física</td><td>P</td><td></td><td></td><td>R</td><td>P</td><td>3.3.2</td></tr>
+  <tr><td>Imagem Docker, deploy e rollback</td><td></td><td></td><td></td><td></td><td>R</td><td>3.3.1</td></tr>
+  <tr><td>Consolidação do Plano e <code>.zip</code> do repositório</td><td>R</td><td>P</td><td>P</td><td>P</td><td>P</td><td>1.5</td></tr>
+  <tr><td>Slides da apresentação</td><td></td><td></td><td></td><td>R</td><td></td><td>3.1.1</td></tr>
+</tbody>
+</table>
+<p><b>Interfaces entre papéis.</b> O P2 mantém o pipeline, mas não implementa os testes Selenium nem a imagem e o deploy da aplicação. O <code>Jenkinsfile</code> define os pontos de integração: <code>ci/acceptance.sh</code> para o aceite da P4 (entregue no PR #5) e <code>Dockerfile</code> e <code>ci/deploy.sh</code> para o lançamento da P5 (ainda não entregues). Quando um PR altera um IC de outro dono, o dono é marcado no PR (seção 3.2.1). As interfaces externas são o GitHub (código, PRs e proteção da <code>main</code>), o Docker Hub (imagens) e o professor da disciplina, que recebe as entregas (seção 3.3.1).</p>
+
+<h2 id="s2-2">2.2 Ferramentas, Ambiente e Infraestrutura</h2>
+
+<h3 id="s2-2-1">2.2.1 Ferramentas</h3>
+<table>
+  <thead><tr><th style="width:3.8cm">Ferramenta</th><th style="width:3cm">Versão</th><th>Uso no projeto</th></tr></thead>
+  <tbody>
+  <tr><td>Git e GitHub</td><td>— (serviço)</td><td>Versionamento, branches, Pull Requests, proteção da <code>main</code> e hospedagem do código-fonte (<code>github.com/VitorCostaVianna/petclinic-cicd</code>).</td></tr>
+  <tr><td>Jenkins LTS</td><td>2.580.2 (imagem <code>jenkins/jenkins:lts-jdk21</code>)</td><td>Indexação das branches e execução do pipeline definido no <code>Jenkinsfile</code>.</td></tr>
+  <tr><td>Docker Engine e Docker Compose</td><td>Docker 27 (<code>docker:27-dind</code>, <code>docker:27-cli</code>)</td><td>Executam o Jenkins e um daemon Docker-in-Docker usado pelo pipeline para criar containers e imagens.</td></tr>
+  <tr><td>Java (JDK)</td><td>17 (projeto); 21 (Jenkins)</td><td>O projeto exige Java 17 como versão mínima e compila para essa versão pelo Maven; a imagem do Jenkins usa JDK 21.</td></tr>
+  <tr><td>Spring Boot</td><td>4.1.0</td><td>Framework da aplicação; seu parent no <code>pom.xml</code> fixa as versões das dependências.</td></tr>
+  <tr><td>Maven (via Maven Wrapper <code>./mvnw</code>)</td><td>Maven 3.9.16; wrapper 3.3.4</td><td>Compila, empacota e executa os testes sem depender de uma instalação global do Maven.</td></tr>
+  <tr><td>JUnit, Surefire e Failsafe</td><td>conforme o Spring Boot 4.1.0</td><td>Executam os testes de unidade (Surefire) e de integração (Failsafe) e geram os relatórios publicados no Jenkins.</td></tr>
+  <tr><td>JaCoCo</td><td>0.8.15</td><td>Mede a cobertura; o plugin JaCoCo do Jenkins publica o relatório e aplica os mínimos.</td></tr>
+  <tr><td>Checkstyle e Spring Java Format</td><td>Checkstyle 12.3.1; spring-javaformat 0.0.47</td><td>Validam o estilo e a formatação do código durante o build; uma violação faz o estágio <i>Build</i> falhar.</td></tr>
+  <tr><td>H2</td><td>conforme o Spring Boot 4.1.0</td><td>Banco de dados em memória usado pela aplicação, pelos testes e pelo pipeline.</td></tr>
+  <tr><td>Selenium</td><td>imagem 4.43.0-20260404; biblioteca conforme o Spring Boot 4.1.0</td><td>Teste de aceitação automatizado, com o Chrome em container (imagem <code>selenium/standalone-chrome</code>) e a biblioteca <code>selenium-java</code>, sob responsabilidade da P4.</td></tr>
+  <tr><td>Docker Hub</td><td>— (serviço)</td><td>Repositório da imagem versionada da aplicação, sob responsabilidade da P5.</td></tr>
+</tbody>
+</table>
+<p>Os plugins Jenkins estão listados em <code>jenkins/plugins.txt</code> e instalados durante a construção da imagem: Pipeline, Git, GitHub, GitHub Branch Source, Credentials Binding, JUnit, JaCoCo, Pipeline Stage View, Timestamper e Workspace Cleanup.</p>
+
+<h3 id="s2-2-2">2.2.2 Ambientes</h3>
+<p>O projeto usa quatro ambientes, que acompanham a progressão das baselines (Desenvolvimento → Teste → Produção, seção 3.1.2):</p>
+<table>
+  <thead><tr><th style="width:2.8cm">Ambiente</th><th>Onde roda</th><th>Como é criado</th><th style="width:2.4cm">Baseline</th></tr></thead>
+  <tbody>
+  <tr><td>Desenvolvimento</td><td>Máquina de cada integrante; aplicação em <code>http://localhost:8080</code> com H2 em memória</td><td><code>./mvnw spring-boot:run</code>; validação local com <code>./mvnw verify</code></td><td>branches de trabalho</td></tr>
+  <tr><td>Integração (CI)</td><td>Jenkins local em Docker Compose (<code>http://localhost:8081</code>) e daemon Docker-in-Docker</td><td><code>docker compose -f docker-compose.jenkins.yml up -d --build</code> (seção 2.2.3)</td><td>BL-1</td></tr>
+  <tr><td>Teste de aceitação</td><td>Containers temporários no daemon Docker-in-Docker: aplicação e Chrome (Selenium) numa rede Docker própria</td><td><code>ci/acceptance.sh</code>, que cria e remove os containers a cada build</td><td>BL-2</td></tr>
+  <tr><td>Produção</td><td>Container da imagem <code>&lt;usuario&gt;/petclinic-cicd:X.Y.Z</code> publicada no Docker Hub; o local de execução (servidor gratuito ou container Docker) é definido pela P5</td><td>estágio <i>Lançamento</i> e <code>ci/deploy.sh</code> (P5; pendente, ver seção 3.3.1)</td><td>BL-3</td></tr>
+</tbody>
+</table>
+
+<h3 id="s2-2-3">2.2.3 Ambiente Jenkins</h3>
+<p>O ambiente sobe localmente com <code>docker compose -f docker-compose.jenkins.yml up -d --build</code> e é encerrado, preservando os dados, com <code>docker compose -f docker-compose.jenkins.yml down</code> (nunca <code>down -v</code>, que apaga os volumes). A interface fica em <code>http://localhost:8081</code> (container <code>petclinic-jenkins</code>); usuário, job e histórico ficam no volume <code>jenkins_home</code>.</p>
+<p>O Compose também inicia o container <code>petclinic-docker</code> (Docker-in-Docker, privilegiado), acessado pelo Jenkins em TLS pela rede interna, sem expor o daemon no host e sem montar o socket do host. Imagens e containers de build ficam no volume <code>docker_data</code>. Não foi configurado servidor público, domínio, proxy HTTPS ou acesso remoto ao Jenkins.</p>
+
+<h3 id="s2-2-4">2.2.4 Job e Gatilhos</h3>
+<p style="text-align:left">Foi criado o job Multibranch Pipeline <code>petclinic-cicd</code>, apontado para <code>https://github.com/VitorCostaVianna/petclinic-cicd</code> e com caminho do script <code>Jenkinsfile</code>. O repositório é público. Para evitar o limite baixo de consultas anônimas da API do GitHub durante a indexação, o Jenkins usa uma credencial de leitura chamada <code>github-readonly</code>. O token fica armazenado no cofre de credenciais do Jenkins e não é versionado.</p>
+<p>O job indexa o repositório periodicamente a cada dois minutos. O <code>Jenkinsfile</code> também declara os gatilhos GitHub Push e Poll SCM (<code>H/2 * * * *</code>), mas um webhook do GitHub não foi configurado. Portanto, o mecanismo de atualização comprovado é a varredura periódica; não há dependência de ngrok. A descoberta de tags também é processada pelo job; o estágio de lançamento restringe a publicação a tags no formato <code>vX.Y.Z</code>.</p>
+
+<h3 id="s2-2-5">2.2.5 Etapas e Credenciais do Pipeline</h3>
+<p>O <code>Jenkinsfile</code> tem os estágios <i>Build</i> (<code>./mvnw package</code> sem testes), <i>Testes de unidade</i> (<code>./mvnw test</code>), <i>Testes de integração</i> (Failsafe), <i>Cobertura</i> (JaCoCo, com mínimos de 85% de instruções, 75% de branches e 85% de linhas), <i>Teste de aceitação</i> (<code>ci/acceptance.sh</code>) e <i>Lançamento</i> (só em tags <code>vX.Y.Z</code>). O que cada estágio bloqueia está na seção 3.2.1.</p>
+<p class="lead">Relação entre os requisitos de pipeline do trabalho e os estágios:</p>
+<table>
+  <thead><tr><th style="width:2.3cm">Etapa exigida</th><th>Requisito</th><th style="width:3.8cm">Estágio no Jenkins</th><th style="width:4cm">Situação em 29/11/2026</th></tr></thead>
+  <tbody>
+  <tr><td>Disparo</td><td>Executar o pipeline a cada commit na <code>main</code></td><td>Job multibranch com varredura a cada 2 minutos (seção 2.2.4)</td><td>implementado</td></tr>
+  <tr><td rowspan="3">Commit</td><td>Compilação (build) da aplicação</td><td>Build</td><td>implementado</td></tr>
+  <tr><td>Testes de unidade</td><td>Testes de unidade + Cobertura</td><td>implementado</td></tr>
+  <tr><td>Testes de integração</td><td>Testes de integração</td><td>implementado</td></tr>
+  <tr><td>Teste de aceitação</td><td>Ao menos um teste de aceitação automatizado</td><td>Teste de aceitação (<code>OwnerRegistrationAT</code>, Selenium)</td><td>implementado (PR #5); build verde da <code>main</code> no Jenkins a registrar (NC-04)</td></tr>
+  <tr><td>Lançamento</td><td>Entrega do sistema aos usuários, em servidor gratuito ou container Docker</td><td>Lançamento (imagem no Docker Hub + <code>ci/deploy.sh</code>)</td><td>estágio definido; <code>Dockerfile</code> e <code>ci/deploy.sh</code> pendentes (P5)</td></tr>
+</tbody>
+</table>
+<p>O <code>Jenkinsfile</code> acessa as credenciais apenas durante as etapas que delas necessitam. A credencial <code>github-readonly</code> permite consultar o repositório; por ser somente de leitura, não publica status de commit no GitHub. Para o lançamento, o <code>Jenkinsfile</code> espera uma credencial Username/Password com ID <code>dockerhub-petclinic</code>, configurada pela P5. Nenhum token ou senha é armazenado no repositório.</p>
+
+<h3 id="s2-2-6">2.2.6 Validação e Retenção</h3>
+<p>O primeiro build manual foi executado na branch <code>feature/p2-jenkins</code>. Build, testes de unidade, testes de integração e publicação JaCoCo concluíram sem falhas; a cobertura reportada foi de aproximadamente 89,7% de instruções e 82% de branches. Naquele momento o pipeline terminou em falha na etapa de aceitação porque <code>ci/acceptance.sh</code> ainda não existia (entregue depois, no PR #5), e por isso a etapa de lançamento foi ignorada.</p>
+<p>O Jenkins preserva os 20 builds mais recentes, registra horários e logs por etapa e publica resultados JUnit e JaCoCo na interface. A configuração versionada do serviço está em <code>docker-compose.jenkins.yml</code>, <code>jenkins/Dockerfile</code> e <code>jenkins/plugins.txt</code>; os volumes do Jenkins e do Docker-in-Docker permanecem locais e não são parte do repositório.</p>
+
+<h3 id="s2-2-7">2.2.7 Questões de Infraestrutura</h3>
+<table>
+  <thead><tr><th style="width:4.6cm">Questão</th><th>Situação no projeto</th></tr></thead>
+  <tbody>
+  <tr><td>Tamanho previsto dos dados do produto</td><td>Pequeno: cerca de 170 arquivos versionados e um histórico Git de aproximadamente 14 MB, incluindo o histórico herdado do upstream (código, testes, documentos e capturas de tela). Os maiores volumes são locais e reproduzíveis: dependências Maven, volume <code>jenkins_home</code> e imagens Docker no volume <code>docker_data</code>.</td></tr>
+  <tr><td>Distribuição da equipe</td><td>Cinco integrantes trabalhando remotamente, cada um com um clone completo do repositório. A coordenação acontece pelos PRs no GitHub e pelo canal de mensagens da equipe.</td></tr>
+  <tr><td>Localização física de servidores e clientes</td><td>Servidor central de código: GitHub (nuvem). Servidor de CI: instância Jenkins local em Docker Compose, na máquina de quem executa o pipeline. Registro de imagens: Docker Hub (nuvem). Clientes: máquinas pessoais dos integrantes (Windows/Linux, Java 17+ e Docker).</td></tr>
+</tbody>
+</table>
+
+<h3 id="s2-2-8">2.2.8 Evidências da Configuração</h3>
+<p>As capturas abaixo documentam o acesso e a configuração do job, a descoberta da branch e a execução do pipeline. Senhas e tokens aparecem mascarados na interface.</p>
+<div class="figs">
+<figure><img src="../imagens/jenkins-login.png"><figcaption><b>Figura 1 — Acesso à instância local do Jenkins</b></figcaption></figure>
+<figure><img src="../imagens/jenkins-fonte-github.png"><figcaption><b>Figura 2 — Repositório e credencial da fonte GitHub</b></figcaption></figure>
+<figure><img src="../imagens/jenkins-script-e-scan.png"><figcaption><b>Figura 3 — Jenkinsfile e intervalo de varredura</b></figcaption></figure>
+<figure><img src="../imagens/jenkins-job-detectado.png"><figcaption><b>Figura 4 — Branch descoberta pelo job multibranch</b></figcaption></figure>
+<figure><img src="../imagens/jenkins-estagios-pipeline.png"><figcaption><b>Figura 5 — Resultado dos estágios do pipeline</b>Build, testes unitários, testes de integração e cobertura passaram. A etapa de aceitação falhou pela ausência do script da P4, ainda não entregue naquele momento; o lançamento foi ignorado após essa falha.</figcaption></figure>
+<figure><img src="../imagens/jenkins-testes-cobertura.png"><figcaption><b>Figura 6 — Resultados de testes e cobertura JaCoCo</b></figcaption></figure>
+</div>
+
+<!-- ================= 3 ================= -->
+<h1 id="s3">3. O Programa de Gerenciamento de Configuração</h1>
+
+<h2 id="s3-1">3.1 Identificação da Configuração</h2>
+
+<h3 id="s3-1-1">3.1.1 Métodos de Identificação</h3>
+
+<h4>Critério de seleção</h4>
+<p>Um artefato é Item de Configuração (IC) quando (a) é necessário para construir, testar, entregar ou entender a aplicação, (b) pode mudar ao longo do projeto e (c) a mudança precisa ser rastreada. Artefatos gerados (<code>target/</code>, relatórios) <b>não</b> são ICs de código: são reproduzíveis a partir dos ICs.</p>
+
+<h4>Nomenclatura</h4>
+<ul>
+  <li><b>Branches:</b> <code>feature/pN-descricao</code>, <code>fix/pN-descricao</code>, <code>docs/pN-descricao</code> (N = pessoa).</li>
+  <li><b>Commits:</b> Conventional Commits em português (<code>feat:</code>, <code>fix:</code>, <code>test:</code>, <code>docs:</code>, <code>ci:</code>, <code>build:</code>, <code>chore:</code>).</li>
+  <li><b>Tags/versões:</b> <code>vX.Y.Z</code> (SemVer); pré-lançamentos como <code>vX.Y.Z-rc.N</code>.</li>
+  <li><b>Imagem Docker:</b> <code>&lt;usuario-dockerhub&gt;/petclinic-cicd:X.Y.Z</code> (e <code>latest</code> apontando para a última release estável).</li>
+  <li><b>Testes:</b> unidade <code>*Test.java</code>; integração <code>*IT.java</code>; aceitação <code>*AT.java</code>; upstream <code>*Tests.java</code>.</li>
+  <li><b>Documentos:</b> Markdown em <code>docs/</code>, nomes em minúsculas com hífen; PDFs finais gerados a partir deles.</li>
+  <li><b>ICs, baselines e não conformidades:</b> <code>IC-NN</code> (tabela abaixo), <code>BL-N</code> (seção 3.1.2) e <code>NC-NN</code> (seção 3.3.2).</li>
+  <li><b>Builds:</b> número sequencial do Jenkins por branch ou tag (<code>#N</code>), que liga cada commit ao resultado do pipeline.</li>
+</ul>
+<p><b>Identificação no artefato.</b> O build inclui no <code>.jar</code> o arquivo <code>git.properties</code>, com o commit de origem, e um SBOM CycloneDX (<code>META-INF/sbom/application.cdx.json</code>) com as versões das dependências, gerados pelos plugins <code>git-commit-id-maven-plugin</code> e <code>cyclonedx-maven-plugin</code> do <code>pom.xml</code>. Com o Actuator habilitado, uma instância em execução informa de qual commit e de quais componentes foi construída.</p>
+
+<h4>Lista de Itens de Configuração</h4>
+<p>Armazenamento de todos os ICs: repositório Git <code>github.com/VitorCostaVianna/petclinic-cicd</code>, exceto onde indicado.</p>
+<table class="ic">
+  <thead><tr><th style="width:1.5cm">ID</th><th style="width:3.4cm">Item</th><th style="width:1.8cm">Tipo</th><th>Local</th><th style="width:3.2cm">Identificação</th><th style="width:1.7cm">Resp.</th></tr></thead>
+  <tbody>
+  <tr><td>IC-01</td><td>Código-fonte da aplicação</td><td>Código</td><td><code>src/main/java/**</code></td><td>pacotes <code>org.springframework.samples.petclinic.*</code>; versão pela tag</td><td>Grupo (upstream)</td></tr>
+  <tr><td>IC-02</td><td>Recursos da aplicação (templates, SQL H2, mensagens, CSS)</td><td>Código</td><td><code>src/main/resources/**</code>, <code>src/main/scss/**</code></td><td>arquivos do upstream</td><td>Grupo (upstream)</td></tr>
+  <tr><td>IC-03</td><td>Script de build Maven</td><td>Build</td><td><code>pom.xml</code></td><td><code>groupId:artifactId:version</code></td><td>P1</td></tr>
+  <tr><td>IC-04</td><td>Maven Wrapper</td><td>Build</td><td><code>mvnw</code>, <code>mvnw.cmd</code>, <code>.mvn/**</code></td><td>versão do Maven fixada no wrapper</td><td>P1</td></tr>
+  <tr><td>IC-05</td><td>Testes de unidade do grupo</td><td>Teste</td><td><code>src/test/**/*Test.java</code> (exceção: <code>I18nPropertiesSyncTest</code> é do upstream)</td><td><code>*Test.java</code></td><td>P3</td></tr>
+  <tr><td>IC-06</td><td>Testes de integração do grupo</td><td>Teste</td><td><code>src/test/java/**/petclinic/it/*IT.java</code> e a classe base <code>IntegrationTestSupport</code></td><td><code>*IT.java</code></td><td>P1</td></tr>
+  <tr><td>IC-07</td><td>Testes de aceitação (Selenium)</td><td>Teste</td><td><code>src/test/java/**/petclinic/acceptance/*AT.java</code>, <code>ci/acceptance.sh</code>, <code>ci/acceptance.Dockerfile</code>; especificação e plano em <code>docs/specs/</code> e <code>docs/plans/</code></td><td><code>*AT.java</code></td><td>P4</td></tr>
+  <tr><td>IC-08</td><td>Testes do upstream</td><td>Teste</td><td><code>src/test/**/*Tests.java</code>, <code>I18nPropertiesSyncTest.java</code> e a classe de apoio <code>EntityUtils</code></td><td><code>*Tests.java</code>; não alterar</td><td>Upstream</td></tr>
+  <tr><td>IC-09</td><td>Pipeline Jenkins</td><td>Pipeline</td><td><code>Jenkinsfile</code></td><td>um arquivo na raiz</td><td>P2</td></tr>
+  <tr><td>IC-10</td><td>Configuração do Jenkins</td><td>Infra</td><td><code>docker-compose.jenkins.yml</code>, <code>jenkins/Dockerfile</code>, <code>jenkins/plugins.txt</code></td><td>nomes fixos</td><td>P2</td></tr>
+  <tr><td>IC-11</td><td>Dockerfile da aplicação e script de deploy <i>(previsto)</i></td><td>Entrega</td><td><code>Dockerfile</code>, <code>ci/deploy.sh</code></td><td>arquivos na raiz e em <code>ci/</code></td><td>P5</td></tr>
+  <tr><td>IC-12</td><td>Imagem Docker</td><td>Artefato de release</td><td>Docker Hub</td><td><code>&lt;usuario&gt;/petclinic-cicd:X.Y.Z</code></td><td>P5</td></tr>
+  <tr><td>IC-13</td><td>Pacote executável (<code>.jar</code>)</td><td>Artefato de build</td><td>gerado em <code>target/</code> a cada build; deve ser arquivado como artefato do build no Jenkins (pendente, NC-02)</td><td><code>spring-petclinic-&lt;versão&gt;.jar</code></td><td>P2</td></tr>
+  <tr><td>IC-14</td><td>Documentos do repositório</td><td>Documentação</td><td><code>README.md</code>, <code>CONTRIBUTING.md</code>, <code>.github/pull_request_template.md</code></td><td>nomes fixos</td><td>P1</td></tr>
+  <tr><td>IC-15</td><td>Plano de Gerenciamento de Configuração</td><td>Documentação</td><td><code>docs/plano-gc/*.md</code> (seções originais) e PDF consolidado</td><td><code>NN-secao.md</code>; PDF pela versão do documento (cabeçalho e Histórico da Revisão)</td><td>P1 (montagem); seções por pessoa</td></tr>
+  <tr><td>IC-16</td><td>Inventário de testes</td><td>Documentação</td><td><code>docs/inventario-testes.md</code></td><td>nome fixo</td><td>P1</td></tr>
+  <tr><td>IC-17</td><td>Slides da apresentação</td><td>Documentação</td><td>definido pela P4 (PDF)</td><td><code>slides-vX.Y.Z.pdf</code></td><td>P4</td></tr>
+  <tr><td>IC-18</td><td>Configuração de qualidade (checkstyle, formatação)</td><td>Configuração</td><td><code>src/checkstyle/**</code>, <code>.editorconfig</code>, <code>.gitattributes</code></td><td>arquivos do upstream</td><td>P1</td></tr>
+  <tr><td>IC-19</td><td>Histórico de mudanças</td><td>Documentação</td><td><code>CHANGELOG.md</code></td><td>seções por versão</td><td>P1</td></tr>
+  <tr><td>IC-20</td><td>Configuração de proteção da <code>main</code></td><td>Configuração</td><td>configurações do GitHub (comando em <code>CONTRIBUTING.md</code>)</td><td>regra da branch <code>main</code></td><td>P1</td></tr>
+</tbody>
+</table>
+
+<h4>Estrutura do repositório</h4>
+<pre>petclinic-cicd/
+├── .github/pull_request_template.md   template e checklist de PR (IC-14)
+├── .mvn/, mvnw, mvnw.cmd              Maven Wrapper (IC-04)
+├── ci/
+│   ├── acceptance.sh                  execução do teste de aceitação (IC-07)
+│   └── acceptance.Dockerfile          imagem provisória para o aceite (IC-07)
+├── docs/
+│   ├── inventario-testes.md           inventário de testes (IC-16)
+│   ├── plano-gc/                      seções deste Plano e imagens (IC-15)
+│   └── specs/, plans/                 especificação e plano do aceite (IC-07)
+├── jenkins/
+│   ├── Dockerfile                     imagem do Jenkins com plugins (IC-10)
+│   └── plugins.txt                    plugins do Jenkins (IC-10)
+├── src/
+│   ├── checkstyle/                    regras de qualidade (IC-18)
+│   ├── main/java/…/petclinic/         código da aplicação (IC-01)
+│   ├── main/resources/, main/scss/    templates, SQL, mensagens, estilos (IC-02)
+│   └── test/java/…/petclinic/         testes *Tests (IC-08), *Test (IC-05),
+│                                      it/*IT (IC-06), acceptance/*AT (IC-07)
+├── CHANGELOG.md                       histórico de mudanças (IC-19)
+├── CONTRIBUTING.md, README.md          documentos do repositório (IC-14)
+├── .editorconfig, .gitattributes      formatação e fim de linha (IC-18)
+├── docker-compose.jenkins.yml         ambiente Jenkins + Docker-in-Docker (IC-10)
+├── Jenkinsfile                        pipeline (IC-09)
+└── pom.xml                            build Maven (IC-03)</pre>
+<p>Quando a P5 integrar sua parte, entram na raiz o <code>Dockerfile</code> e em <code>ci/</code> o <code>deploy.sh</code> (IC-11).</p>
+
+<h4>Itens que não são ICs</h4>
+<ul>
+  <li><code>target/</code>, relatórios de teste e de cobertura (reproduzíveis; publicados no Jenkins por build).</li>
+  <li>Arquivos de IDE (<code>.idea/</code>, <code>.vscode/</code>) e variáveis locais.</li>
+  <li>Resíduos do upstream fora do escopo do trabalho: <code>k8s/</code>, <code>.devcontainer/</code>, <code>.gitpod.yml</code>, <code>docker-compose.yml</code> (bancos MySQL/Postgres). O build Gradle foi removido; o projeto usa apenas Maven.</li>
+  <li>Credenciais (Docker Hub, tokens): ficam no cofre de credenciais do Jenkins e <b>nunca</b> no repositório.</li>
+</ul>
+
+<h4>Origem dos itens</h4>
+<p>O código-fonte e os testes do upstream foram herdados do fork no commit <code>500158f</code>. Tudo que o grupo cria segue as convenções acima, o que permite distinguir a contribuição do grupo (ver <code>docs/inventario-testes.md</code>).</p>
+
+<h4>Controle de acesso</h4>
+<ul>
+  <li>Os cinco integrantes são colaboradores com acesso de escrita ao repositório (convites enviados pelo administrador, P1). A <code>main</code> é protegida por regra de branch: <b>ninguém</b> escreve direto nela, e toda mudança entra por PR com 1 aprovação. A regra também exige histórico linear, invalida aprovações após novo push e proíbe <i>force push</i> e exclusão da branch (comando em <code>CONTRIBUTING.md</code>).</li>
+  <li>Como o Jenkins não reporta status ao GitHub (credencial somente leitura), a exigência de build e testes verdes no PR é verificada pelo revisor no Jenkins.</li>
+  <li>Mudanças em IC de outro responsável exigem avisar o dono no PR.</li>
+</ul>
+
+<h3 id="s3-1-2">3.1.2 Linhas de Base do Projeto</h3>
+<p>Baseline é um conjunto de ICs em versões específicas, revisado e aprovado, que serve de base para o trabalho seguinte e só muda por meio do controle de mudanças. No projeto, cada baseline é identificada por uma <b>tag Git</b> na <code>main</code>, imutável. O fluxo segue a progressão Desenvolvimento → Teste → Produção, alinhada aos estágios do pipeline.</p>
+<table class="keep">
+  <thead><tr><th style="width:1.2cm">Base-line</th><th style="width:2.4cm">Nome</th><th>O que congela</th><th>Critério de entrada</th><th style="width:3.2cm">Identificação</th></tr></thead>
+  <tbody>
+  <tr><td>BL-0</td><td>Base do upstream</td><td>Código original do PetClinic no momento do fork</td><td>Fork criado</td><td>commit <code>500158f</code>; tag <code>v0.0.0-upstream</code> <i>(opcional)</i></td></tr>
+  <tr><td>BL-1</td><td><b>Desenvolvimento</b></td><td>Estado da <code>main</code> após cada merge de PR</td><td>PR aprovado (1 revisão) e pipeline verde em build, testes de unidade, integração e cobertura</td><td>commit na <code>main</code>; sem tag (rastreado pelo build do Jenkins)</td></tr>
+  <tr><td>BL-2</td><td><b>Teste</b> (candidata a release)</td><td>Conjunto de ICs que passou no teste de aceitação</td><td>Estágio <i>Teste de aceitação</i> verde e auditoria funcional sem NC aberta</td><td>tag <code>vX.Y.Z-rc.N</code></td></tr>
+  <tr><td>BL-3</td><td><b>Produção</b></td><td>Release entregue ao usuário</td><td>BL-2 aprovada pelo responsável pela GC (P1) e pelo grupo; auditoria física sem NC aberta</td><td>tag <code>vX.Y.Z</code> + imagem Docker <code>X.Y.Z</code></td></tr>
+</tbody>
+</table>
+<p>Marco adicional: <b>BL-D (documentação)</b> é a versão final do Plano de GC e dos slides, marcada junto à release final (<code>vX.Y.Z</code>), pois os PDFs entregues referenciam essa versão.</p>
+
+<h4>Quando as baselines são criadas e quem autoriza</h4>
+<table class="keep">
+  <thead><tr><th style="width:1.4cm">Baseline</th><th>Evento</th><th style="width:3cm">Quem cria</th><th>Como</th></tr></thead>
+  <tbody>
+  <tr><td>BL-1</td><td>Merge de PR na <code>main</code></td><td>Quem integra o PR aprovado (autor ou revisor)</td><td>automático; o Jenkins executa o pipeline sobre o novo commit da <code>main</code></td></tr>
+  <tr><td>BL-2</td><td>Pipeline da <code>main</code> passou até o aceite e o grupo decidiu congelar a versão</td><td>P1</td><td><code>git tag -a vX.Y.Z-rc.N -m "..."</code> e <code>git push origin vX.Y.Z-rc.N</code></td></tr>
+  <tr><td>BL-3</td><td>Release candidata validada e entregue</td><td>P1 (tag) e P5 (imagem e deploy)</td><td><code>git tag -a vX.Y.Z -m "..."</code>; o estágio <i>Lançamento</i> publica a imagem com a tag da versão</td></tr>
+</tbody>
+</table>
+<table class="keep">
+  <thead><tr><th style="width:1.4cm">Baseline</th><th>Aprova</th><th>Evidência</th></tr></thead>
+  <tbody>
+  <tr><td>BL-1</td><td>Revisor do PR (outra pessoa do grupo)</td><td>aprovação no PR + build verde no Jenkins</td></tr>
+  <tr><td>BL-2</td><td>Responsável pela GC (P1) com ciência do grupo</td><td>relatório do estágio de aceitação + tag <code>-rc</code></td></tr>
+  <tr><td>BL-3</td><td>Grupo, em consenso, registrado no PR da release (CCB, seção 3.2.2)</td><td>tag <code>vX.Y.Z</code>, imagem Docker, <code>CHANGELOG.md</code></td></tr>
+</tbody>
+</table>
+<p><b>Regras:</b></p>
+<ul>
+  <li>Tags só na <code>main</code>, nunca em branches de trabalho; <b>tag publicada não é movida nem apagada</b>. Se houver erro, cria-se uma nova versão.</li>
+  <li>Toda tag <code>vX.Y.Z</code> atualiza o <code>CHANGELOG.md</code> (seção da versão e data) no mesmo PR que antecede a tag.</li>
+  <li><b>Versão do <code>pom.xml</code>:</b> fica <code>X.Y.Z-SNAPSHOT</code> durante o desenvolvimento. Antes da tag final, um PR de release (P1) troca para <code>X.Y.Z</code> e atualiza o <code>CHANGELOG.md</code>; a tag <code>vX.Y.Z</code> é criada sobre o commit desse PR, e outro PR volta o <code>pom.xml</code> para o próximo <code>-SNAPSHOT</code>. As tags <code>-rc.N</code> são criadas sobre o <code>-SNAPSHOT</code> e não geram imagem de produção.</li>
+  <li><b>Ordem na release:</b> (1) PR de release mergeado; (2) tag <code>vX.Y.Z</code> na <code>main</code>; (3) o estágio <i>Lançamento</i> roda <b>somente em build de tag <code>vX.Y.Z</code></b>, gera a imagem <code>X.Y.Z</code> e faz o deploy. Commits comuns na <code>main</code> executam apenas build, testes e aceitação. Se o Lançamento falhar, a tag permanece e a correção sai numa nova versão PATCH.</li>
+</ul>
+
+<h4>Esquema de versões</h4>
+<p>O projeto usa SemVer <code>MAJOR.MINOR.PATCH</code> (a versão atual do <code>pom.xml</code> é <code>1.0.0-SNAPSHOT</code>):</p>
+<ul>
+  <li><b>MAJOR</b>: mudança incompatível (ex.: troca de versão do Java exigida ou do banco).</li>
+  <li><b>MINOR</b>: funcionalidade ou capacidade nova compatível (ex.: novo estágio de pipeline que muda a entrega).</li>
+  <li><b>PATCH</b>: correção sem mudança de comportamento.</li>
+</ul>
+<p>Versões previstas: <code>v1.0.0-rc.1</code> (pipeline completo até o aceite), <code>v1.0.0</code> (primeira release, com imagem no Docker Hub e deploy) e <code>v1.0.1</code> em diante para correções (seção 4).</p>
+
+<h4>Rollback e reconstrução</h4>
+<p>Voltar a uma baseline anterior significa reimplantar a imagem Docker da tag anterior (responsabilidade da P5, seção 3.3.1); o código não é revertido com <code>reset</code>, e sim com um PR de reversão (<code>git revert</code>) para preservar o histórico. Cada baseline pode ser reconstruída a partir de: tag Git + <code>pom.xml</code>/<code>Jenkinsfile</code>/<code>Dockerfile</code> da tag + número do build do Jenkins. A seção 3.3.2 descreve como isso é verificado.</p>
+
+<!-- ================= 3.2 ================= -->
+<h2 id="s3-2">3.2 Configuração e Controle de Alterações</h2>
+<p>O controle de mudanças define como uma mudança em qualquer IC (seção 3.1.1) é solicitada, avaliada, implementada, revisada, aprovada e integrada à <code>main</code>. O fluxo operacional está resumido em <code>CONTRIBUTING.md</code>; esta seção é a referência formal.</p>
+
+<h3 id="s3-2-1">3.2.1 Processamento e Aprovação de Controles de Mudanças</h3>
+
+<h4>Objetivo e princípios</h4>
+<p>O controle de mudanças garante que <b>nenhuma alteração entra na baseline de desenvolvimento (BL-1) sem ser rastreável, revisada e validada automaticamente</b>. Princípios adotados:</p>
+<ol>
+  <li><b>Toda mudança passa por Pull Request (PR).</b> Não há commit direto na <code>main</code> (regra de proteção da branch, IC-20).</li>
+  <li><b>Mudanças pequenas e isoladas.</b> Uma branch por tarefa e um commit por passo, o que facilita a revisão e a reversão.</li>
+  <li><b>Validação automática antes da humana.</b> O pipeline Jenkins (build, testes de unidade, testes de integração e cobertura) precisa estar verde para o PR ser aprovado.</li>
+  <li><b>Revisão por outra pessoa.</b> Quem escreve a mudança não aprova o próprio PR.</li>
+  <li><b>Histórico preservado.</b> Erros são corrigidos com novos commits ou <code>git revert</code>, nunca reescrevendo a <code>main</code> (sem <code>force push</code>, sem <code>reset</code>).</li>
+</ol>
+
+<h4>Tipos de mudança</h4>
+<table>
+  <thead><tr><th>Tipo</th><th>Exemplo</th><th>Prefixo da branch</th><th>Prefixo do commit</th><th>Efeito na versão</th></tr></thead>
+  <tbody>
+  <tr><td>Nova funcionalidade ou capacidade</td><td>novo estágio do pipeline, novo teste</td><td><code>feature/pN-...</code></td><td><code>feat:</code>, <code>test:</code>, <code>ci:</code></td><td>MINOR</td></tr>
+  <tr><td>Correção</td><td>teste instável, erro no Jenkinsfile</td><td><code>fix/pN-...</code></td><td><code>fix:</code></td><td>PATCH</td></tr>
+  <tr><td>Documentação</td><td>seção do Plano, README</td><td><code>docs/pN-...</code></td><td><code>docs:</code></td><td>nenhum (entra na próxima versão)</td></tr>
+  <tr><td>Build e dependências</td><td><code>pom.xml</code>, Dockerfile</td><td><code>feature/pN-...</code> ou <code>fix/pN-...</code></td><td><code>build:</code></td><td>PATCH ou MINOR, conforme o impacto</td></tr>
+  <tr><td>Manutenção</td><td>limpeza de arquivos do upstream</td><td><code>fix/pN-...</code></td><td><code>chore:</code></td><td>PATCH</td></tr>
+  <tr><td>Mudança incompatível</td><td>troca da versão mínima do Java</td><td><code>feature/pN-...</code></td><td><code>feat!:</code> ou rodapé <code>BREAKING CHANGE:</code></td><td>MAJOR</td></tr>
+</tbody>
+</table>
+<p><code>N</code> é o número do integrante (P1 a P5). Os commits seguem Conventional Commits, em português.</p>
+
+<h4>Fluxo de uma mudança</h4>
+<figure class="diagram"><svg viewBox="0 0 840 215" xmlns="http://www.w3.org/2000/svg" font-family="Arial, sans-serif">
+<defs><marker id="ah" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#000"/></marker>
+<marker id="ar" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#a00"/></marker></defs>
+<rect x="1" y="8" width="138" height="52" rx="5" fill="#f0f0f0" stroke="#000" stroke-width="1.2"/>
+<text x="70.0" y="39" text-anchor="middle" font-size="14" font-weight="bold">1. Solicitação</text>
+<rect x="176" y="8" width="138" height="52" rx="5" fill="#f0f0f0" stroke="#000" stroke-width="1.2"/>
+<text x="245.0" y="30" text-anchor="middle" font-size="14" font-weight="bold">2. Análise de</text><text x="245.0" y="48" text-anchor="middle" font-size="14" font-weight="bold">impacto</text>
+<rect x="351" y="8" width="138" height="52" rx="5" fill="#f0f0f0" stroke="#000" stroke-width="1.2"/>
+<text x="420.0" y="39" text-anchor="middle" font-size="14" font-weight="bold">3. Branch</text>
+<rect x="526" y="8" width="138" height="52" rx="5" fill="#f0f0f0" stroke="#000" stroke-width="1.2"/>
+<text x="595.0" y="39" text-anchor="middle" font-size="14" font-weight="bold">4. Implementação</text>
+<rect x="701" y="8" width="138" height="52" rx="5" fill="#f0f0f0" stroke="#000" stroke-width="1.2"/>
+<text x="770.0" y="39" text-anchor="middle" font-size="14" font-weight="bold">5. Pull Request</text>
+<rect x="701" y="150" width="138" height="52" rx="5" fill="#e3ecf7" stroke="#000" stroke-width="1.2"/>
+<text x="770.0" y="181" text-anchor="middle" font-size="14" font-weight="bold">6. Pipeline Jenkins</text>
+<rect x="526" y="150" width="138" height="52" rx="5" fill="#f0f0f0" stroke="#000" stroke-width="1.2"/>
+<text x="595.0" y="181" text-anchor="middle" font-size="14" font-weight="bold">7. Revisão</text>
+<rect x="351" y="150" width="138" height="52" rx="5" fill="#f0f0f0" stroke="#000" stroke-width="1.2"/>
+<text x="420.0" y="181" text-anchor="middle" font-size="14" font-weight="bold">8. Aprovação</text>
+<rect x="176" y="150" width="138" height="52" rx="5" fill="#f0f0f0" stroke="#000" stroke-width="1.2"/>
+<text x="245.0" y="172" text-anchor="middle" font-size="14" font-weight="bold">9. Merge na main</text>
+<text x="245.0" y="190" text-anchor="middle" font-size="12.5">(nova BL-1)</text>
+<rect x="1" y="150" width="138" height="52" rx="5" fill="#f0f0f0" stroke="#000" stroke-width="1.2"/>
+<text x="70.0" y="172" text-anchor="middle" font-size="14" font-weight="bold">10. Pós-merge</text>
+<text x="70.0" y="190" text-anchor="middle" font-size="12.5">pipeline na main</text>
+<line x1="140" y1="34.0" x2="175" y2="34.0" stroke="#000" stroke-width="1.3" marker-end="url(#ah)"/>
+<line x1="315" y1="34.0" x2="350" y2="34.0" stroke="#000" stroke-width="1.3" marker-end="url(#ah)"/>
+<line x1="490" y1="34.0" x2="525" y2="34.0" stroke="#000" stroke-width="1.3" marker-end="url(#ah)"/>
+<line x1="665" y1="34.0" x2="700" y2="34.0" stroke="#000" stroke-width="1.3" marker-end="url(#ah)"/>
+<line x1="700" y1="176.0" x2="665" y2="176.0" stroke="#000" stroke-width="1.3" marker-end="url(#ah)"/>
+<line x1="525" y1="176.0" x2="490" y2="176.0" stroke="#000" stroke-width="1.3" marker-end="url(#ah)"/>
+<line x1="350" y1="176.0" x2="315" y2="176.0" stroke="#000" stroke-width="1.3" marker-end="url(#ah)"/>
+<line x1="175" y1="176.0" x2="140" y2="176.0" stroke="#000" stroke-width="1.3" marker-end="url(#ah)"/>
+<line x1="770.0" y1="60" x2="770.0" y2="150" stroke="#000" stroke-width="1.3" marker-end="url(#ah)"/>
+<line x1="718" y1="150" x2="653" y2="60" stroke="#a00" stroke-width="1.3" stroke-dasharray="5,3" marker-end="url(#ar)"/>
+<line x1="595.0" y1="150" x2="595.0" y2="60" stroke="#a00" stroke-width="1.3" stroke-dasharray="5,3" marker-end="url(#ar)"/>
+<text x="589.0" y="109.0" text-anchor="end" font-size="12.5" fill="#a00">ajustes pedidos na revisão</text>
+<text x="706" y="112" text-anchor="start" font-size="12.5" fill="#a00">vermelho</text>
+</svg><figcaption><b>Figura 7 — Fluxo de uma mudança</b>As setas tracejadas indicam o retorno à implementação quando o pipeline fica vermelho ou quando a revisão pede ajustes.</figcaption></figure>
+<table>
+  <thead><tr><th style="width:0.6cm">#</th><th style="width:2.6cm">Etapa</th><th style="width:3cm">Quem</th><th>Como / evidência</th></tr></thead>
+  <tbody>
+  <tr><td>1</td><td><b>Solicitação</b></td><td>Qualquer integrante</td><td>Pedido no grupo ou <i>issue</i> no GitHub descrevendo o problema ou a necessidade.</td></tr>
+  <tr><td>2</td><td><b>Análise de impacto</b></td><td>Solicitante + dono do IC afetado</td><td>Identificar os ICs atingidos (seção 3.1.1) e seus donos. Se a mudança toca a área de outra pessoa, o dono é avisado antes de começar.</td></tr>
+  <tr><td>3</td><td><b>Criação da branch</b></td><td>Autor</td><td><code>git checkout main &amp;&amp; git pull</code> e, em seguida, <code>git checkout -b feature/pN-descricao</code>.</td></tr>
+  <tr><td>4</td><td><b>Implementação</b></td><td>Autor</td><td>Commits pequenos; <code>./mvnw verify</code> passando localmente (formatação, checkstyle, unidade e integração). Testes novos seguem os sufixos <code>*Test</code> (unidade) e <code>*IT</code> (integração).</td></tr>
+  <tr><td>5</td><td><b>Abertura do PR</b></td><td>Autor</td><td>PR para a <code>main</code> com o template <code>.github/pull_request_template.md</code> preenchido: descrição, tipo, área alterada (marcando o dono) e checklist.</td></tr>
+  <tr><td>6</td><td><b>Validação automática</b></td><td>Jenkins</td><td>O job multibranch detecta a branch e executa o <code>Jenkinsfile</code>. O resultado de cada estágio, os relatórios JUnit e a cobertura JaCoCo ficam no build. Pipeline vermelho bloqueia a aprovação.</td></tr>
+  <tr><td>7</td><td><b>Revisão</b></td><td>Revisor (outro integrante; o dono do IC, se for outro)</td><td>Lê o diff, confere o checklist e o build verde no Jenkins. Pode aprovar, comentar ou pedir mudanças.</td></tr>
+  <tr><td>8</td><td><b>Aprovação</b></td><td>Revisor</td><td>1 aprovação no GitHub é obrigatória. Um novo push após a aprovação a invalida (<code>dismiss_stale_reviews</code>), exigindo nova revisão.</td></tr>
+  <tr><td>9</td><td><b>Integração (merge)</b></td><td>Autor ou revisor</td><td><b>"Rebase and merge"</b>, que mantém o histórico linear e um commit por passo (autoria preservada). A branch é apagada depois do merge.</td></tr>
+  <tr><td>10</td><td><b>Pós-merge</b></td><td>Jenkins + autor</td><td>O pipeline roda novamente na <code>main</code>; o novo commit passa a ser a BL-1. Mudanças visíveis entram no <code>CHANGELOG.md</code> na seção <code>[Não lançado]</code>.</td></tr>
+</tbody>
+</table>
+
+<h4>Critérios para aprovar um PR</h4>
+<p class="lead">O revisor só aprova se <b>todos</b> os itens forem verdadeiros:</p>
+<ul class="check">
+  <li>O build do Jenkins para a branch do PR está verde, sem testes falhando em nenhum dos estágios <i>Build</i>, <i>Testes de unidade</i>, <i>Testes de integração</i> e <i>Cobertura</i>.</li>
+  <li>A cobertura JaCoCo não caiu abaixo do mínimo configurado no <code>Jenkinsfile</code>. Abaixo dele, o Jenkins marca o build como falho.</li>
+  <li>A branch e os commits seguem as convenções acima.</li>
+  <li>Nenhum teste existente foi apagado ou desativado (<code>@Disabled</code>) para "fazer o build passar".</li>
+  <li>Mudanças em ICs de outra pessoa têm a ciência do dono, marcado no PR.</li>
+  <li>Não há credenciais, tokens ou senhas no diff (eles ficam no cofre do Jenkins).</li>
+  <li>O <code>CHANGELOG.md</code> foi atualizado quando a mudança é visível ao usuário ou ao pipeline.</li>
+</ul>
+
+<h4>Mudanças urgentes e reversão</h4>
+<ul>
+  <li><b>Pipeline quebrado na <code>main</code>:</b> é prioridade do grupo. Quem integrou a mudança abre imediatamente um <code>fix/pN-...</code> ou um PR de reversão. O fluxo de PR e revisão continua valendo, com revisão rápida, porque a <code>main</code> vermelha bloqueia todos os outros PRs.</li>
+  <li><b>Reversão:</b> <code>git revert &lt;commit&gt;</code> numa branch <code>fix/pN-revert-...</code>, seguido de PR normal. Não se usa <code>reset</code> nem <code>force push</code> na <code>main</code>.</li>
+  <li><b>Release com defeito:</b> a tag publicada não é movida (seção 3.1.2). A correção sai como nova versão PATCH, e o rollback da implantação usa a imagem da versão anterior (seção 3.3.1, P5).</li>
+  <li><b>Contorno pelo administrador:</b> a proteção permite que o administrador (P1) contorne a regra (<code>enforce_admins: false</code>) somente em emergência combinada com o grupo. O motivo fica registrado no PR ou no grupo.</li>
+</ul>
+
+<h4>Como o pipeline garante o controle</h4>
+<p>O Jenkins é o "portão" automático do controle de mudanças. Ele recusa qualquer mudança que quebre o build ou os testes:</p>
+<table>
+  <thead><tr><th style="width:3cm">Estágio</th><th>O que bloqueia</th><th>Como falha</th></tr></thead>
+  <tbody>
+  <tr><td>Build</td><td>Erro de compilação, formatação (<code>spring-javaformat</code>) ou checkstyle</td><td><code>./mvnw package</code> termina com erro e o estágio fica vermelho.</td></tr>
+  <tr><td>Testes de unidade</td><td>Qualquer teste <code>*Test</code>/<code>*Tests</code> falhando</td><td><code>./mvnw test</code> termina com erro. O relatório JUnit é publicado mesmo assim (<code>post { always }</code>), mostrando qual teste quebrou.</td></tr>
+  <tr><td>Testes de integração</td><td>Qualquer teste <code>*IT</code> falhando</td><td>O objetivo <code>failsafe:verify</code> termina com erro.</td></tr>
+  <tr><td>Cobertura</td><td>Cobertura abaixo do mínimo (85% de instruções, 75% de branches, 85% de linhas)</td><td>O plugin JaCoCo marca o build como falho (<code>changeBuildStatus: true</code>) e o estágio interrompe o pipeline com erro.</td></tr>
+  <tr><td>Teste de aceitação</td><td>Falha no teste Selenium (P4)</td><td>O script <code>ci/acceptance.sh</code> termina com erro.</td></tr>
+</tbody>
+</table>
+<p>Quando um estágio falha, os seguintes são pulados ("skipped due to earlier failure"). Isso foi comprovado no Jenkins com duas branches de demonstração: um teste quebrado (o pipeline para em <i>Testes de unidade</i>) e uma exigência de 99% de cobertura (o pipeline para em <i>Cobertura</i>). Assim, uma mudança que quebra testes nunca chega ao aceite nem ao lançamento.</p>
+
+<h4>Registro e rastreabilidade</h4>
+<p>Cada mudança responde <b>o quê</b> (diff do PR e commits), <b>quem</b> (autor e revisor), <b>quando</b> (datas do commit, do merge e do build), <b>por quê</b> (descrição do PR e mensagem do commit), <b>com que resultado</b> (build do Jenkins com JUnit e JaCoCo) e <b>em qual versão</b> (<code>CHANGELOG.md</code> e tag). Esses registros alimentam o relatório de status e as auditorias (seção 3.3.2).</p>
+
+<h4>Exemplo real: testes de unidade da P3 (PR #3)</h4>
+<p>A P3 criou a branch <code>feature/p3-testes-unidade</code> e fez um commit <code>test:</code> por classe testada (34 testes em 8 classes), um <code>ci:</code> com o limite de cobertura no <code>Jenkinsfile</code> e um <code>docs:</code> no <code>CHANGELOG.md</code> e no inventário. Como o PR tocava ICs da P2 (IC-09) e da P1 (IC-16, IC-19), a revisão coube ao P2. Ao rodar no Jenkins, o pipeline revelou dois defeitos no limite de cobertura (o plugin ignorava o mínimo sem um máximo e, ao reprovar, não interrompia o pipeline), corrigidos no próprio PR com commits <code>fix:</code>, sem reescrever o histórico. O P2 aprovou em 18/11/2026 e o PR foi integrado por "Rebase and merge".</p>
+
+<h4>Evidências no Jenkins</h4>
+<p>As capturas abaixo foram feitas numa instância local do Jenkins, criada com a mesma configuração versionada (<code>docker-compose.jenkins.yml</code>) e o mesmo <code>Jenkinsfile</code>. As branches <code>demo/*</code> existem apenas num clone local, usado para provocar as falhas; elas nunca foram enviadas ao GitHub nem integradas.</p>
+<div class="figs">
+<figure><img src="../imagens/jenkins-p3-estagios-verde.png"><figcaption><b>Figura 8 — Pipeline da branch <code>feature/p3-testes-unidade</code></b>Build, testes de unidade, testes de integração e cobertura passaram. O teste de aceitação falhou porque <code>ci/acceptance.sh</code> (P4) ainda não existia. O lançamento só roda em tags <code>vX.Y.Z</code>.</figcaption></figure>
+<figure><img src="../imagens/jenkins-p3-resultados-testes.png"><figcaption><b>Figura 9 — Resultados de teste publicados (JUnit)</b>123 testes passando: 111 de unidade (77 do upstream e 34 da P3) e 12 de integração (P1).</figcaption></figure>
+<figure><img src="../imagens/jenkins-p3-cobertura-jacoco.png"><figcaption><b>Figura 10 — Cobertura publicada (JaCoCo)</b>90% das instruções, 87% dos branches e 95% das linhas, acima dos mínimos de 85%, 75% e 85%.</figcaption></figure>
+<figure><img src="../imagens/jenkins-p3-teste-quebrado.png"><figcaption><b>Figura 11 — Um teste quebrado bloqueia a mudança</b>Na branch <code>demo/teste-quebrado</code>, uma asserção de <code>VetsTest</code> foi alterada de propósito. O estágio <i>Testes de unidade</i> falha e os estágios seguintes são pulados.</figcaption></figure>
+<figure><img src="../imagens/jenkins-p3-cobertura-baixa.png"><figcaption><b>Figura 12 — Cobertura abaixo do mínimo bloqueia a mudança</b>Na branch <code>demo/cobertura-baixa</code>, o mínimo de instruções foi elevado para 99%. Nos builds #3 e #4, o estágio <i>Cobertura</i> falha e interrompe o pipeline. O build #2 é anterior à correção descrita no exemplo acima: nele a cobertura ainda não bloqueava o pipeline.</figcaption></figure>
+</div>
+
+<h3 id="s3-2-2">3.2.2 CCB (Conselho de Controle de Mudanças)</h3>
+<p>O projeto não tem um conselho separado da equipe: <b>o CCB é formado pelos cinco integrantes (P1 a P5)</b>, e o P1, como responsável pela GC, o coordena. Para que o processo não pare a cada mudança, o CCB atua em dois níveis.</p>
+<table>
+  <thead><tr><th style="width:3cm">Nível</th><th>Quando se aplica</th><th>Quem decide</th><th>Registro</th></tr></thead>
+  <tbody>
+  <tr><td>Delegado (dono do IC)</td><td>Mudanças rotineiras em um IC: testes, correções, documentação, ajustes de pipeline</td><td>1 revisor; o dono do IC quando o autor for outra pessoa (tabela abaixo)</td><td>aprovação no PR</td></tr>
+  <tr><td>Pleno (grupo)</td><td>Mudança funcional na aplicação (fora do escopo, seção 1.2); alteração da proteção da <code>main</code> (IC-20); criação de BL-3 (<code>vX.Y.Z</code>); uso do contorno de administrador; mudança MAJOR</td><td>consenso dos cinco integrantes</td><td>comentário no PR (ou no PR da release) com a decisão; motivo no grupo quando for emergência</td></tr>
+</tbody>
+</table>
+<h4>Autoridade de aprovação por IC</h4>
+<table>
+  <thead><tr><th style="width:4.8cm">IC</th><th style="width:3cm">Dono</th><th>Aprovação exigida</th></tr></thead>
+  <tbody>
+  <tr><td>IC-01, IC-02 (código da aplicação)</td><td>Grupo</td><td>1 revisor qualquer. Mudança funcional está fora do escopo (seção 1.2) e precisa de consenso do grupo (CCB pleno).</td></tr>
+  <tr><td>IC-03, IC-04 (<code>pom.xml</code>, wrapper)</td><td>P1</td><td>1 revisor, sendo P1 se o autor for outra pessoa.</td></tr>
+  <tr><td>IC-05 (testes de unidade)</td><td>P3</td><td>1 revisor, sendo P3 se o autor for outra pessoa.</td></tr>
+  <tr><td>IC-06 (testes de integração)</td><td>P1</td><td>1 revisor, sendo P1 se o autor for outra pessoa.</td></tr>
+  <tr><td>IC-07 (testes de aceitação)</td><td>P4</td><td>1 revisor, sendo P4 se o autor for outra pessoa.</td></tr>
+  <tr><td>IC-09, IC-10 (<code>Jenkinsfile</code>, Jenkins)</td><td>P2</td><td>1 revisor, sendo P2 se o autor for outra pessoa.</td></tr>
+  <tr><td>IC-11, IC-12 (Dockerfile, imagem)</td><td>P5</td><td>1 revisor, sendo P5 se o autor for outra pessoa.</td></tr>
+  <tr><td>IC-15 (Plano de GC)</td><td>P1 (montagem) e autor da seção</td><td>1 revisor; P1 confere a consistência entre seções.</td></tr>
+  <tr><td>IC-20 (proteção da <code>main</code>)</td><td>P1</td><td>Consenso do grupo; apenas o administrador aplica.</td></tr>
+  <tr><td>Criação de tag (BL-2 e BL-3)</td><td>P1</td><td>Conforme a seção 3.1.2.</td></tr>
+</tbody>
+</table>
+<h4>Procedimento do CCB</h4>
+<ol>
+  <li>O pedido chega como PR (ou <i>issue</i>) com a descrição, o tipo de mudança e os ICs afetados.</li>
+  <li>O revisor verifica se a mudança é de nível delegado ou pleno. Sendo pleno, marca os cinco integrantes no PR.</li>
+  <li>Cada integrante responde no PR (aprova, pede ajuste ou rejeita). A decisão pelo consenso fica registrada no próprio PR.</li>
+  <li>Mudança rejeitada: o PR é fechado sem merge, com o motivo no comentário. Mudança aprovada: segue o fluxo da seção 3.2.1 (pipeline verde, aprovação, "Rebase and merge").</li>
+</ol>
+
+<!-- ================= 3.3 ================= -->
+<h2 id="s3-3">3.3 Contabilidade do Status de Configuração</h2>
+
+<h3 id="s3-3-1">3.3.1 Armazenamento de Mídia do Projeto e Processo de Release</h3>
+
+<h4>Armazenamento e retenção</h4>
+<table>
+  <thead><tr><th style="width:3.4cm">Mídia</th><th>O que guarda</th><th>Retenção</th></tr></thead>
+  <tbody>
+  <tr><td>Repositório GitHub (on-line)</td><td>Todos os ICs versionados (código, testes, pipeline, configuração do Jenkins, documentos e capturas de tela), PRs e revisões</td><td>Permanente. O histórico da <code>main</code> nunca é reescrito e as tags de baseline não são movidas nem apagadas.</td></tr>
+  <tr><td>Clones locais (5 cópias)</td><td>Cópia integral do histórico Git em cada máquina dos integrantes</td><td>Enquanto durar o trabalho</td></tr>
+  <tr><td>Jenkins (volume <code>jenkins_home</code>)</td><td>Logs por estágio, relatórios JUnit e JaCoCo, screenshots de falha do aceite</td><td>Os 20 builds mais recentes (<code>buildDiscarder</code>)</td></tr>
+  <tr><td>Docker Hub (on-line)</td><td>Imagem da aplicação, uma tag por versão (<code>X.Y.Z</code>) e <code>latest</code></td><td>Permanente para as versões lançadas, o que permite o rollback</td></tr>
+  <tr><td>Entrega da disciplina (off-line)</td><td><code>.zip</code> do repositório, este Plano em PDF e os slides</td><td>Arquivados na entrega final</td></tr>
+</tbody>
+</table>
+<p><b>Backup e recuperação.</b> Por ser distribuído, o Git dá backup natural: além do GitHub, cada integrante tem um clone completo. Se o repositório remoto for perdido, qualquer clone atualizado recria o remoto com <code>git push --all</code> e <code>git push --tags</code>. O Jenkins não guarda nada que não possa ser reconstruído: sua configuração está versionada (IC-10) e os builds podem ser refeitos a partir de qualquer tag. Se o volume <code>jenkins_home</code> for perdido, o ambiente é recriado com <code>docker compose -f docker-compose.jenkins.yml up -d --build</code>, refazendo o job e as credenciais pelo procedimento das seções 2.2.3 e 2.2.4; perdem-se apenas os logs dos builds antigos, que podem ser regerados executando de novo o pipeline sobre a tag ou o commit desejado. As credenciais são recriadas pelos donos (token GitHub de leitura pela P2, token do Docker Hub pela P5) e nunca ficam no repositório.</p>
+
+<h4>Processo de release</h4>
+<table>
+  <thead><tr><th style="width:0.6cm">#</th><th>Passo</th><th style="width:2.6cm">Quem</th></tr></thead>
+  <tbody>
+  <tr><td>1</td><td>Verificar que a <code>main</code> está verde no Jenkins até o <i>Teste de aceitação</i> e fazer a auditoria funcional (seção 3.3.2).</td><td>P1 + auditor</td></tr>
+  <tr><td>2</td><td>Criar a tag candidata <code>vX.Y.Z-rc.N</code> (BL-2).</td><td>P1</td></tr>
+  <tr><td>3</td><td>Abrir o PR de release: <code>pom.xml</code> de <code>X.Y.Z-SNAPSHOT</code> para <code>X.Y.Z</code> e seção da versão, com data, no <code>CHANGELOG.md</code>. O CCB pleno aprova no PR.</td><td>P1; grupo</td></tr>
+  <tr><td>4</td><td>Fazer a auditoria física e criar a tag <code>vX.Y.Z</code> (BL-3) sobre o commit do PR de release.</td><td>P4 (auditoria); P1 (tag)</td></tr>
+  <tr><td>5</td><td>O build da tag executa o estágio <i>Lançamento</i>: <code>docker build</code> com o <code>Dockerfile</code>, <code>docker push</code> de <code>X.Y.Z</code> e <code>latest</code> e <code>ci/deploy.sh</code>.</td><td>Jenkins; P5</td></tr>
+  <tr><td>6</td><td>Abrir um PR que volta o <code>pom.xml</code> para o próximo <code>-SNAPSHOT</code>.</td><td>P1</td></tr>
+</tbody>
+</table>
+<p><b>Conteúdo de um release:</b> a tag Git <code>vX.Y.Z</code>; a imagem Docker <code>&lt;usuario&gt;/petclinic-cicd:X.Y.Z</code>, que contém o <code>.jar</code> da versão; a seção correspondente do <code>CHANGELOG.md</code>, com as mudanças e os problemas conhecidos (inclusive as NCs ainda abertas, seção 3.3.2); e, na entrega final, este Plano e os slides (BL-D).</p>
+<p><b>Componentes de terceiros do release:</b> a release registra as versões dos componentes que não são do grupo: Java 17 (JRE da imagem base), Spring Boot 4.1.0 e as bibliotecas fixadas por ele, banco H2 em memória e as imagens de terceiros usadas no pipeline (seção 6). A lista completa, com versões, fica no SBOM CycloneDX embutido no <code>.jar</code> (seção 3.1.1).</p>
+<p><b>Destinatários:</b> o usuário final (a aplicação implantada pelo <code>ci/deploy.sh</code>) e o professor da disciplina (entrega do trabalho).</p>
+<p><b>Instruções de instalação:</b> com Docker, <code>docker run -p 8080:8080 &lt;usuario&gt;/petclinic-cicd:X.Y.Z</code> e acesso a <code>http://localhost:8080</code>. Sem Docker, com Java 17 ou superior: <code>./mvnw package</code> e <code>java -jar target/spring-petclinic-X.Y.Z.jar</code>.</p>
+<p><b>Rollback:</b> reimplantar a imagem da versão anterior (<code>ci/deploy.sh &lt;usuario&gt;/petclinic-cicd:&lt;versão-anterior&gt;</code>). A correção do código entra por PR de reversão (<code>git revert</code>) e sai numa nova versão PATCH.</p>
+<div class="note"><b>Situação em 29/11/2026.</b> O estágio <i>Lançamento</i> já está definido no <code>Jenkinsfile</code>, mas o <code>Dockerfile</code> da aplicação, o <code>ci/deploy.sh</code> e a credencial <code>dockerhub-petclinic</code> (IC-11 e IC-12, da P5) ainda não foram integrados à <code>main</code>. Por isso, nenhuma tag <code>vX.Y.Z</code> foi criada e nenhuma imagem foi publicada até esta versão do Plano. O teste de aceitação usa um Dockerfile provisório (<code>ci/acceptance.Dockerfile</code>), que será substituído pelo da P5.</div>
+
+<h3 id="s3-3-2">3.3.2 Relatórios e Auditorias</h3>
+<p>Esta seção define como o grupo registra e informa o estado dos ICs (relatório de status, ou <i>contabilização da configuração</i>) e como verifica se as baselines estão íntegras (auditorias). O relatório responde "em que estado está cada IC e o que mudou". A auditoria responde "a baseline faz o que deveria e corresponde ao que está versionado".</p>
+
+<h4>Fontes de informação</h4>
+<p>O grupo não mantém registro paralelo: todo dado do relatório e da auditoria sai de uma fonte existente e consultável de novo. São elas o Git (<code>git log</code>, <code>git tag -l</code>, <code>git show &lt;tag&gt;</code>: commits, autores, datas e versões), os Pull Requests no GitHub (<code>gh pr list --state merged</code>: o quê, quem pediu, quem aprovou e quando integrou), o Jenkins (job <code>petclinic-cicd</code>: resultado de cada estágio, JUnit, JaCoCo e aceite), o <code>CHANGELOG.md</code> (mudanças por versão), o <code>docs/inventario-testes.md</code> (testes por tipo e por pessoa) e o Docker Hub (imagens publicadas e suas tags, P5).</p>
+
+<h4>Relatórios de status</h4>
+<table>
+  <thead><tr><th>Relatório</th><th>Conteúdo</th><th>Quando</th><th>Quem gera</th><th>Onde fica</th></tr></thead>
+  <tbody>
+  <tr><td>Status do pipeline</td><td>resultado de cada estágio (Build, Unidade, Integração, Cobertura, Aceitação, Lançamento)</td><td>a cada build</td><td>Jenkins (automático)</td><td>página do build no Jenkins</td></tr>
+  <tr><td>Testes e cobertura</td><td>testes executados e falhas por tipo; % de instruções, branches e linhas</td><td>a cada build</td><td>Jenkins (automático)</td><td>abas <i>Tests</i> e <i>Coverage</i> do build</td></tr>
+  <tr><td>Mudanças do período</td><td>PRs integrados, autor, revisor, data</td><td>antes de cada baseline BL-2/BL-3</td><td>P4</td><td>este documento (modelo abaixo)</td></tr>
+  <tr><td>Status dos ICs</td><td>situação de cada IC da seção 3.1.1</td><td>antes de cada baseline BL-2/BL-3</td><td>P4</td><td>este documento (modelo abaixo)</td></tr>
+  <tr><td>Não conformidades</td><td>achados das auditorias e como foram tratados</td><td>após cada auditoria</td><td>auditor</td><td>este documento</td></tr>
+</tbody>
+</table>
+<p>Os dois primeiros saem sozinhos do pipeline e são a fonte do dia a dia. Os outros três são consolidados pela P4 nos marcos de versão, porque é neles que o grupo precisa decidir se a versão pode avançar.</p>
+<h4>Indicadores de defeitos</h4>
+<p>Os defeitos do projeto aparecem como builds vermelhos, commits <code>fix:</code> e não conformidades. Os indicadores pedidos pelo modelo RUP são calculados a partir dessas fontes e apresentados no relatório de status de cada baseline, em tabela, junto ao valor da baseline anterior:</p>
+<table class="keep">
+  <thead><tr><th style="width:2.6cm">Indicador</th><th>Como é medido</th><th style="width:4.4cm">Fonte</th></tr></thead>
+  <tbody>
+  <tr><td>Tempo (idade)</td><td>Intervalo entre um build vermelho e o primeiro build verde seguinte na mesma branch; tempo entre a abertura e o fechamento de cada NC</td><td>histórico de builds do Jenkins; tabela de NCs</td></tr>
+  <tr><td>Distribuição</td><td>Quantidade de commits <code>fix:</code> e de NCs por IC, por dono e por situação (aberta/fechada)</td><td><code>git log --grep="^fix"</code>; tabela de NCs</td></tr>
+  <tr><td>Tendência</td><td>Evolução, entre baselines, do número de testes por tipo, da cobertura e da quantidade de NCs abertas</td><td>inventário de testes; JaCoCo; tabela de NCs</td></tr>
+</tbody>
+</table>
+
+<h4>Auditorias: quando e quem</h4>
+<table>
+  <thead><tr><th style="width:3.4cm">Auditoria</th><th>Momento</th><th>Auditor</th></tr></thead>
+  <tbody>
+  <tr><td>Funcional (FCA)</td><td>antes de criar cada tag <code>vX.Y.Z-rc.N</code> (BL-2) e <code>vX.Y.Z</code> (BL-3)</td><td>um integrante que não é autor das mudanças da versão</td></tr>
+  <tr><td>Física (PCA)</td><td>antes de criar cada tag <code>vX.Y.Z</code> (BL-3) e na entrega final do trabalho</td><td>P4, com apoio da P1 (repositório) e da P5 (imagem)</td></tr>
+</tbody>
+</table>
+<p>A tag só é criada depois que a auditoria correspondente fica sem não conformidade aberta.</p>
+
+<h4>Auditoria funcional: a baseline faz o que deveria?</h4>
+<ul class="check">
+  <li>O build do Jenkins desse commit está verde em Build, Testes de unidade, Testes de integração e Cobertura.</li>
+  <li>A cobertura está acima dos mínimos (85% de instruções, 75% de branches, 85% de linhas).</li>
+  <li>O estágio Teste de aceitação está verde, e os testes <code>*AT</code> aparecem na aba <i>Tests</i> sem falha.</li>
+  <li>Nenhum teste foi desativado (<code>@Disabled</code>) ou removido em relação à baseline anterior (<code>git diff &lt;tag-anterior&gt; -- src/test</code>).</li>
+  <li>Toda mudança da versão entrou por PR aprovado (seção 3.2.1).</li>
+</ul>
+
+<h4>Auditoria física: o que foi entregue corresponde ao versionado?</h4>
+<ul class="check">
+  <li>A tag existe na <code>main</code> e aponta para o commit auditado (<code>git rev-list -n 1 vX.Y.Z</code>).</li>
+  <li>O <code>pom.xml</code> da tag tem a versão <code>X.Y.Z</code>, sem <code>-SNAPSHOT</code>.</li>
+  <li>O <code>CHANGELOG.md</code> da tag tem a seção da versão, com data.</li>
+  <li>O <code>Jenkinsfile</code> e o <code>Dockerfile</code> da tag são os que geraram o build auditado (número do build anotado).</li>
+  <li>A imagem <code>X.Y.Z</code> existe no Docker Hub e foi publicada pelo build da tag (log do estágio Lançamento).</li>
+  <li>Todo IC da seção 3.1.1 está no local e com a nomenclatura indicada.</li>
+  <li>Não há credenciais no repositório.</li>
+</ul>
+
+<h4>Não conformidades</h4>
+<p>Um item do checklist não atendido é uma não conformidade (NC). Tratamento: (1) o auditor registra a NC na tabela abaixo, com a evidência; (2) o responsável pelo IC abre um PR de correção (<code>fix:</code> ou <code>docs:</code>), seguindo a seção 3.2.1; (3) a NC é fechada quando o PR é integrado e o item do checklist passa; (4) enquanto houver NC aberta que afete a baseline, a tag não é criada.</p>
+<table class="nc">
+  <thead><tr><th style="width:1.4cm">ID</th><th style="width:2cm">Data</th><th style="width:1.75cm">Audit.</th><th>Achado</th><th style="width:3.2cm">Evidência</th><th style="width:1.2cm">Resp.</th><th style="width:3.2cm">Situação</th></tr></thead>
+  <tbody>
+  <tr><td>NC-01</td><td>24/11/2026</td><td>Física</td><td>IC-09 (<code>Jenkinsfile</code>) e IC-10 (configuração do Jenkins) apareciam como <i>(previsto)</i> na lista de ICs, mas já estavam na <code>main</code> desde o PR #2</td><td><code>docs/plano-gc/03-itens-de-configuracao.md</code>, linhas de IC-09 e IC-10</td><td>P1</td><td>fechada em 29/11/2026, na consolidação deste Plano (seção 3.1.1)</td></tr>
+  <tr><td>NC-02</td><td>24/11/2026</td><td>Física</td><td>IC-13 diz que o <code>.jar</code> é guardado como artefato do build no Jenkins, mas o <code>Jenkinsfile</code> não arquiva o jar</td><td><code>Jenkinsfile</code> sem <code>archiveArtifacts</code> do jar</td><td>P2</td><td>aberta</td></tr>
+  <tr><td>NC-03</td><td>24/11/2026</td><td>Funcional</td><td>O PR #1 (setup do repositório) foi integrado sem aprovação registrada; os PRs #2 a #4 têm uma aprovação cada</td><td><code>gh api .../pulls/1/reviews</code> retorna lista vazia</td><td>P1</td><td>aberta: confirmar se a proteção da <code>main</code> já estava ativa nesse merge</td></tr>
+  <tr><td>NC-04</td><td>24/11/2026</td><td>Funcional</td><td>O estágio Teste de aceitação falhava em todo build da <code>main</code> porque <code>ci/acceptance.sh</code> não existia</td><td>seções 2.2.6 e 3.2.1 (Figuras 5 e 8)</td><td>P4</td><td>em correção: script integrado pelo PR #5 (25/11/2026); fecha com um build verde da <code>main</code> no aceite e as capturas desse build anexadas como evidência</td></tr>
+  <tr><td>NC-05</td><td>29/11/2026</td><td>Funcional</td><td>Os PRs #2 e #5 foram integrados com "Squash and merge" (2 e 7 commits viraram um só), contrariando a regra de "Rebase and merge" da seção 3.2.1</td><td>commits <code>d70ec5d</code> e <code>968f9c4</code> na <code>main</code>, com sufixo <code>(#2)</code> e <code>(#5)</code></td><td>P1</td><td>aberta: o histórico da <code>main</code> não é reescrito; correção proposta é desativar "Squash and merge" nas configurações do repositório</td></tr>
+</tbody>
+</table>
+
+<h4>Relatório de status atual (29/11/2026)</h4>
+<p>Primeiro relatório levantado pela P4 em 24/11/2026 e atualizado na consolidação deste Plano.</p>
+<table class="keep">
+  <caption>Mudanças integradas na main</caption>
+  <thead><tr><th>PR</th><th>Branch</th><th>Autor</th><th>Aprovação</th><th>Integrado em</th></tr></thead>
+  <tbody>
+  <tr><td>#1</td><td><code>feature/p1-setup-repositorio</code></td><td>P1</td><td>— (NC-03)</td><td>16/11/2026</td></tr>
+  <tr><td>#2</td><td><code>feature/p2-jenkins</code></td><td>P2</td><td>1 (P1)</td><td>17/11/2026</td></tr>
+  <tr><td>#3</td><td><code>feature/p3-testes-unidade</code></td><td>P3</td><td>1 (P2)</td><td>18/11/2026</td></tr>
+  <tr><td>#4</td><td><code>docs/p3-controle-mudancas</code></td><td>P3</td><td>1 (P2)</td><td>18/11/2026</td></tr>
+  <tr><td>#5</td><td><code>feature/p4-teste-aceitacao</code></td><td>P4</td><td>1 (P1)</td><td>25/11/2026</td></tr>
+</tbody>
+</table>
+<table class="keep">
+  <caption>Situação dos ICs e das baselines</caption>
+  <thead><tr><th style="width:3.4cm">Situação</th><th>Itens</th></tr></thead>
+  <tbody>
+  <tr><td>ICs entregues na <code>main</code></td><td>IC-01 a IC-10, IC-14 a IC-16, IC-18 a IC-20</td></tr>
+  <tr><td>ICs em andamento ou pendentes</td><td>IC-17 (slides, P4); IC-11 e IC-12 (Dockerfile, deploy e imagem, P5); IC-13 parcial (NC-02)</td></tr>
+  <tr><td>Testes</td><td>77 do upstream (<code>*Tests</code>), 34 de unidade da P3 (<code>*Test</code>), 12 de integração da P1 (<code>*IT</code>) e 2 de aceitação da P4 (<code>*AT</code>); cobertura de 90% de instruções, 87% de branches e 95% de linhas (Figura 10)</td></tr>
+  <tr><td>Baselines</td><td>BL-0: commit <code>500158f</code>. BL-1 vigente: commit <code>968f9c4</code> (PR #5). BL-2 e BL-3 ainda não criadas: dependem do aceite verde na <code>main</code> (NC-04) e da parte da P5. A única tag existente, <code>1.5.x</code>, é herdada do upstream e não é baseline do grupo.</td></tr>
+</tbody>
+</table>
+
+<!-- ================= 4 ================= -->
+<h1 id="s4">4. Marcos</h1>
+<p>Os marcos abaixo vêm do histórico do repositório (datas de integração dos PRs) e do esquema de baselines da seção 3.1.2. Os marcos já atingidos têm evidência no GitHub; os demais estão previstos.</p>
+<table>
+  <thead><tr><th style="width:2.4cm">Data</th><th>Marco</th><th style="width:2.6cm">Baseline</th><th style="width:2.2cm">Situação</th></tr></thead>
+  <tbody>
+  <tr><td>16/11/2026</td><td>Repositório <code>petclinic-cicd</code> criado no GitHub a partir do upstream, com base no commit <code>500158f</code> (de 29/09/2026)</td><td>BL-0</td><td>atingido</td></tr>
+  <tr><td>16/11/2026</td><td>Repositório configurado: convenções e regra de proteção da <code>main</code> documentadas, testes de integração e primeiras seções do Plano (PR #1, P1)</td><td>BL-1</td><td>atingido</td></tr>
+  <tr><td>17/11/2026</td><td>Jenkins multibranch e pipeline no ar (PR #2, P2)</td><td>BL-1</td><td>atingido</td></tr>
+  <tr><td>18/11/2026</td><td>Testes de unidade, portão de cobertura e controle de mudanças (PRs #3 e #4, P3)</td><td>BL-1</td><td>atingido</td></tr>
+  <tr><td>25/11/2026</td><td>Teste de aceitação Selenium no pipeline e relatório de status e auditorias (PR #5, P4)</td><td>BL-1</td><td>atingido</td></tr>
+  <tr><td>29/11/2026</td><td>Plano de GC consolidado no modelo RUP (versão 1.0 deste documento)</td><td>—</td><td>atingido</td></tr>
+  <tr><td>previsto</td><td><code>Dockerfile</code>, script de implantação <code>ci/deploy.sh</code> e credencial do Docker Hub integrados (P5)</td><td>BL-1</td><td>pendente</td></tr>
+  <tr><td>previsto</td><td>Pipeline da <code>main</code> verde até o aceite; auditoria funcional</td><td>BL-2 (<code>v1.0.0-rc.1</code>)</td><td>pendente</td></tr>
+  <tr><td>previsto</td><td>Primeira release: imagem <code>1.0.0</code> no Docker Hub e deploy; auditoria física</td><td>BL-3 (<code>v1.0.0</code>)</td><td>pendente</td></tr>
+  <tr><td>entrega da disciplina</td><td>Entrega final: este Plano em PDF, <code>.zip</code> do repositório, script de implantação e slides</td><td>BL-D</td><td>pendente</td></tr>
+</tbody>
+</table>
+<h4>Atualização deste Plano</h4>
+<p>O Plano é um IC (IC-15) e muda pelo mesmo fluxo de PR. Ele é atualizado: (a) quando um IC é criado, removido ou muda de dono ou de local; (b) após cada auditoria, para registrar as NCs e seu tratamento; (c) antes de cada baseline BL-2 e BL-3, com o relatório de status; (d) quando muda uma ferramenta, um ambiente ou a infraestrutura da seção 2.2; e (e) na entrega final, quando o PDF é gerado junto com a release (BL-D). Cada atualização recebe nova versão do documento, registrada no Histórico da Revisão e no cabeçalho, e o P1 confere a consistência entre as seções antes de gerar o PDF.</p>
+
+<!-- ================= 5 ================= -->
+<h1 id="s5">5. Treinamento e Recursos</h1>
+<h4>Pessoal</h4>
+<p>Cinco integrantes, com os papéis da seção 2.1. Não há dedicação exclusiva: cada um cuida dos ICs de que é dono e revisa PRs dos demais.</p>
+<h4>Ferramentas e recursos</h4>
+<table>
+  <thead><tr><th style="width:4.4cm">Recurso</th><th>Necessidade</th><th style="width:2.6cm">Custo</th></tr></thead>
+  <tbody>
+  <tr><td>Conta GitHub para cada integrante</td><td>colaborador com escrita no repositório</td><td>gratuito</td></tr>
+  <tr><td>Máquina com Java 17+ e Docker</td><td>build local (<code>./mvnw verify</code>) e execução do Jenkins e do aceite</td><td>máquinas pessoais</td></tr>
+  <tr><td>Jenkins, plugins, Selenium, JUnit, JaCoCo</td><td>pipeline de CI/CD (seção 2.2)</td><td>software livre</td></tr>
+  <tr><td>Conta Docker Hub</td><td>publicação da imagem (P5)</td><td>plano gratuito</td></tr>
+</tbody>
+</table>
+<h4>Treinamento</h4>
+<p>Não houve treinamento formal. A capacitação vem da documentação do repositório, lida antes do primeiro PR, e da primeira revisão de cada integrante, em que o revisor aponta os desvios das convenções e o pipeline mostra na hora quando um teste ou a cobertura quebram:</p>
+<ul>
+  <li><code>CONTRIBUTING.md</code>: fluxo de branches, PR, commits, convenção de testes, donos de cada área e versionamento;</li>
+  <li><code>.github/pull_request_template.md</code>: checklist que guia autor e revisor;</li>
+  <li><code>docs/inventario-testes.md</code>: o que já existe de teste e como distinguir o que é do grupo;</li>
+  <li>seção 2.2 deste Plano: como subir e operar o Jenkins localmente;</li>
+  <li>documentação oficial das convenções e ferramentas (referências 5 a 8).</li>
+</ul>
+
+
+<!-- ================= 6 ================= -->
+<h1 id="s6">6. Controle de Software do Subfornecedor e do Fornecedor</h1>
+<p>O projeto incorpora software desenvolvido fora do grupo. Cada fonte externa entra com versão fixada e passa pelo mesmo controle de mudanças de qualquer IC. As credenciais desses serviços (GitHub e Docker Hub) não entram no repositório: ficam no cofre do Jenkins.</p>
+<table>
+  <thead><tr><th style="width:3.6cm">Fornecedor</th><th>O que fornece</th><th>Como é controlado</th></tr></thead>
+  <tbody>
+  <tr><td>Spring PetClinic (upstream <code>spring-projects/spring-petclinic</code>)</td><td>Código da aplicação e testes <code>*Tests</code> (IC-01, IC-02, IC-08, IC-18)</td><td>Congelado no commit <code>500158f</code> (BL-0). O remote <code>upstream</code> é só para consulta: atualizações do upstream não são integradas automaticamente. Se o grupo decidir incorporar alguma, ela entra por PR, com aprovação do CCB pleno, e é registrada no <code>CHANGELOG.md</code>. Os testes do upstream não são alterados nem apagados.</td></tr>
+  <tr><td>Dependências Maven (Maven Central)</td><td>Spring Boot 4.1.0 e bibliotecas (JUnit, Selenium, H2, etc.)</td><td>Versões fixadas no <code>pom.xml</code> (IC-03), pelo parent do Spring Boot e por versões explícitas. O próprio Maven tem versão fixada no Maven Wrapper (IC-04). Mudar uma versão é uma mudança <code>build:</code> com PR e pipeline verde.</td></tr>
+  <tr><td>Imagens Docker de terceiros</td><td><code>jenkins/jenkins:lts-jdk21</code>, <code>docker:27-dind</code>, <code>docker:27-cli</code>, <code>eclipse-temurin:17-jre</code>, <code>selenium/standalone-chrome:4.43.0-20260404</code></td><td>Referenciadas nos arquivos versionados (IC-07, IC-10). A imagem do Selenium tem tag fixa; as demais usam a linha de versão (<code>lts</code>, <code>27</code>, <code>17</code>). Uma troca de imagem passa por PR do dono do IC.</td></tr>
+  <tr><td>Plugins Jenkins</td><td>Pipeline, Git, GitHub, JUnit, JaCoCo e outros</td><td>Listados em <code>jenkins/plugins.txt</code> (IC-10) e instalados na construção da imagem do Jenkins.</td></tr>
+</tbody>
+</table>
+
+</body>
+</html>
