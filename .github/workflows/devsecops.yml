@@ -19,11 +19,22 @@ jobs:
 
       - name: Escanear el historial con Gitleaks
         run: |
+          mkdir -p "$RUNNER_TEMP/gitleaks"
           docker run --rm \
             --user "$(id -u):$(id -g)" \
             --volume "$GITHUB_WORKSPACE:/repo:ro" \
+            --volume "$RUNNER_TEMP/gitleaks:/reports" \
             ghcr.io/gitleaks/gitleaks@sha256:c00b6bd0aeb3071cbcb79009cb16a60dd9e0a7c60e2be9ab65d25e6bc8abbb7f \
-            git --redact /repo
+            git --redact --report-format json --report-path /reports/gitleaks.json /repo
+
+      - name: Publicar el reporte de Gitleaks
+        if: ${{ !cancelled() }}
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: gitleaks-report
+          path: ${{ runner.temp }}/gitleaks/gitleaks.json
+          if-no-files-found: warn
+          retention-days: 30
 
   sast:
     runs-on: ubuntu-latest
@@ -94,6 +105,14 @@ jobs:
           fi
           printf 'jar=%s\n' "${jars[0]}" >> "$GITHUB_OUTPUT"
 
+      - name: Publicar el JAR para el job build
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: petclinic-jar
+          path: ${{ steps.package.outputs.jar }}
+          if-no-files-found: error
+          retention-days: 5
+
       - name: Generar y publicar el SBOM con Syft
         uses: anchore/sbom-action@66cbf4bc1f1c0d2edc94016e65bc221b6bb0ad6c # v0.24.3
         with:
@@ -161,3 +180,105 @@ jobs:
           name: license-report
           path: ${{ runner.temp }}/license-report.json
           if-no-files-found: error
+
+  build:
+    needs: [secretos, sast, sca]
+    runs-on: ubuntu-latest
+    steps:
+      - name: Descargar el repositorio
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Descargar el JAR analizado por sca
+        uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4.3.0
+        with:
+          name: petclinic-jar
+          path: target
+
+      - name: Construir la imagen de contenedor
+        run: docker build --file infra/Dockerfile --tag petclinic:ci .
+
+      - name: Verificar que la imagen no corre como root
+        run: |
+          user=$(docker image inspect petclinic:ci --format '{{.Config.User}}')
+          echo "Usuario de la imagen: ${user}"
+          if [[ -z "$user" || "$user" == "root" || "$user" == 0* ]]; then
+            echo "::error::La imagen debe ejecutarse con un usuario distinto de root."
+            exit 1
+          fi
+
+      - name: Exportar la imagen para iac y dast
+        run: docker save petclinic:ci --output "$RUNNER_TEMP/petclinic-image.tar"
+
+      - name: Publicar la imagen como artefacto
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: petclinic-image
+          path: ${{ runner.temp }}/petclinic-image.tar
+          if-no-files-found: error
+          retention-days: 5
+
+  dast:
+    needs: build
+    runs-on: ubuntu-latest
+    steps:
+      - name: Descargar el repositorio
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Descargar la imagen construida por build
+        uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4.3.0
+        with:
+          name: petclinic-image
+          path: ${{ runner.temp }}
+
+      - name: Levantar PetClinic en una red aislada
+        run: |
+          docker load --input "$RUNNER_TEMP/petclinic-image.tar"
+          docker network create dast
+          docker run --detach --name petclinic --network dast \
+            --publish 127.0.0.1:8080:8080 petclinic:ci
+          for _ in $(seq 1 60); do
+            if curl --fail --silent --output /dev/null http://127.0.0.1:8080/actuator/health; then
+              echo "PetClinic está listo."
+              exit 0
+            fi
+            sleep 3
+          done
+          echo "::error::PetClinic no respondió en /actuator/health."
+          docker logs petclinic
+          exit 1
+
+      - name: Ejecutar ZAP baseline con las reglas del repositorio
+        run: |
+          report_dir="$RUNNER_TEMP/zap"
+          mkdir -p "$report_dir"
+          chmod 777 "$report_dir"
+          cp .zap/rules.tsv "$report_dir/rules.tsv"
+          # -I: las reglas WARN no fallan el job; las reglas FAIL sí (código 1).
+          docker run --rm --network dast \
+            --volume "$report_dir:/zap/wrk:rw" \
+            ghcr.io/zaproxy/zaproxy@sha256:d0fa70b1d435b883ed66ab97f8b50a5406dc75e9fbaeef80a8884293c8f9437c \
+            zap-baseline.py -t http://petclinic:8080 -c rules.tsv -I \
+              -r zap-baseline.html -J zap-baseline.json -w zap-baseline.md
+
+      - name: Agregar el resumen de ZAP a la corrida
+        if: ${{ !cancelled() }}
+        run: |
+          if [[ -s "$RUNNER_TEMP/zap/zap-baseline.md" ]]; then
+            cat "$RUNNER_TEMP/zap/zap-baseline.md" >> "$GITHUB_STEP_SUMMARY"
+          fi
+
+      - name: Publicar reportes de ZAP
+        if: ${{ !cancelled() }}
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: zap-baseline
+          path: |
+            ${{ runner.temp }}/zap/zap-baseline.html
+            ${{ runner.temp }}/zap/zap-baseline.json
+            ${{ runner.temp }}/zap/zap-baseline.md
+          if-no-files-found: warn
+          retention-days: 30

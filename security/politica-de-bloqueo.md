@@ -1,29 +1,72 @@
 # Política de bloqueo del pipeline DevSecOps
 
-El workflow [DevSecOps](../.github/workflows/devsecops.yml) ejecuta los checks de seguridad en los pull requests dirigidos a `develop` y `main`.
+El workflow [DevSecOps](../.github/workflows/devsecops.yml) se ejecuta en cada pull request dirigido a `develop` y `main`. Ningún control de bloqueo usa `|| true` ni `continue-on-error`: el código de salida de cada herramienta decide el resultado del job. Los reportes se publican aunque el gate falle, sin convertir el fallo en éxito.
 
-## Criterios de fallo
+## Orden de las etapas
 
-| Check | Herramienta | Cuándo falla por un hallazgo | Resultados informativos |
+1. `secretos`, `sast` y `sca` corren en paralelo.
+2. `build` depende de los tres: si uno falla, no se construye la imagen.
+3. `dast` depende de `build`.
+4. `iac` dependerá de `build` cuando se incorpore (ver más abajo).
+
+## Qué bloquea y qué solo avisa
+
+| Check | Herramienta | Bloquea (el job falla) | Solo avisa | Reporte publicado |
+| --- | --- | --- | --- | --- |
+| `secretos` | Gitleaks | Cualquier secreto detectado en el historial completo de Git. | — | Artefacto `gitleaks-report` (valores ocultos con `--redact`) |
+| `sast` | Semgrep | Una regla propia de severidad `ERROR` detecta un hallazgo. Hoy: exposición total de Actuator (`include=*`). | Las reglas del registro de Semgrep se ejecutan en el IDE y en local, y sus hallazgos se analizan a mano (ver "Excepciones vigentes"). | SARIF en Code scanning (categoría `semgrep`) |
+| `sca` | Syft y Grype | Una vulnerabilidad `High` o `Critical` con corrección disponible en el SBOM del JAR. | Severidades menores y vulnerabilidades sin corrección: se ven en la tabla del log y en Code scanning. | Artefacto `sbom.cdx.json`; SARIF en Code scanning (categoría `grype`) |
+| `sca` (licencias) | `jq` sobre el SBOM | — | Toda la clasificación de licencias es informativa: las bibliotecas sin metadatos van a `needs_review`. | Artefacto `license-report` |
+| `build` | Docker | La imagen no se construye o se ejecuta como root. | — | Artefacto `petclinic-image` |
+| `dast` | ZAP baseline | Una regla marcada `FAIL` en [`.zap/rules.tsv`](../.zap/rules.tsv), o la aplicación no responde en `/actuator/health`. | Las reglas `WARN`: ZAP corre con `-I` y esos avisos no fallan el job. | Artefacto `zap-baseline` (HTML, JSON y Markdown) y resumen en la corrida |
+| `iac` (pendiente) | Checkov y Trivy | Propuesto: un check fallido de Checkov no exceptuado, o una vulnerabilidad `High` o `Critical` con corrección en la imagen según Trivy. | Propuesto: severidades menores y hallazgos sin corrección. | Propuesto: artefacto con ambos reportes |
+
+Un error de ejecución, por ejemplo un empaquetado fallido o una herramienta que no arranca, también deja el check en rojo. Antes de decidir cómo resolverlo se revisa el primer paso fallido del job.
+
+### Por qué estos umbrales
+
+- **Secretos:** cualquier credencial expuesta es explotable en cuanto llega al repositorio público, sin importar su tipo. Por eso no hay umbral de severidad. Las credenciales de desarrollo conocidas (`petclinic`) se exceptúan en [`.gitleaks.toml`](../.gitleaks.toml).
+- **SAST:** solo bloquean las reglas propias, escritas para un riesgo concreto de PetClinic y sin falsos positivos conocidos. Las reglas genéricas del registro mezclan lenguajes y frameworks; por ejemplo, la regla de CSRF de Django marca las plantillas Thymeleaf. Bloquear con ellas detendría PR válidos.
+- **SCA:** se bloquea lo que es grave y tiene solución disponible. Una vulnerabilidad sin corrección no se resuelve actualizando, así que se trata con priorización (CVSS, EPSS, KEV y alcanzabilidad) y, si no aplica, con VEX.
+- **Licencias:** PetClinic usa Apache 2.0 y no se distribuye como producto. El reporte sirve para revisar licencias desconocidas sin detener el desarrollo.
+- **Build:** una imagen que corre como root anula el endurecimiento de `infra/Dockerfile`.
+- **DAST:** `FAIL` cubre hallazgos graves que hoy no existen, como cookies sin HttpOnly, CORS abierto, librerías JS vulnerables o divulgación de código, hashes o datos personales. Así detecta regresiones sin bloquear por hallazgos ya conocidos y planificados.
+
+## Excepciones vigentes
+
+| Excepción | Control | Justificación | Revisión |
 | --- | --- | --- | --- |
-| `secretos` | Gitleaks | Detecta un posible secreto en el historial de Git. | Los valores detectados se ocultan en el log. |
-| `sast` | Semgrep | Una regla de severidad `ERROR` detecta un hallazgo. | La ejecución actual filtra el análisis a reglas `ERROR`. |
-| `sca` | Grype | Detecta una vulnerabilidad `High` o `Critical` con corrección disponible en el SBOM generado por Syft. | La tabla del log permite revisar severidades inferiores y hallazgos filtrados, incluidos los que carecen de corrección. |
+| [VEX de CVE-2026-133325](sbom/vex/petclinic-tomcat.openvex.json) en Tomcat `11.0.29` | `sca` | El aviso afecta a la comunicación de clúster de Tomcat. Antes de aplicar el VEX, `sca` ejecuta `embeddedTomcatRunsWithoutClustering`, que comprueba que el motor y el host arrancan sin clustering. La imagen usa ese mismo JAR. | Retirar cuando se publique Tomcat `11.0.30`, o reevaluar si cambia la configuración. |
+| Reglas `WARN` de ZAP: cabeceras de seguridad (10020, 10021, 10038, 10063, 90004) | `dast` | Hallazgos reales de bajo o medio riesgo, sin explotación demostrada: el full scan no encontró XSS. | Pasar a `FAIL` cuando se agreguen las cabeceras. |
+| Regla `WARN` de ZAP: falta de token anti-CSRF (10202) | `dast` | Amenaza T4. Requiere Spring Security, que PetClinic no incluye. | Pasar a `FAIL` al incorporar autenticación. |
+| Reglas `WARN` de ZAP: errores de `/oups` (10023, 90022) | `dast` | Ruta de demostración que falla a propósito. La respuesta es genérica, sin traza (amenaza T9). | Retirar la ruta en un despliegue productivo. |
+| Reglas `WARN` de ZAP que dependen del entorno (10011, 10035, 10054, 2, 3) | `dast` | El pipeline levanta la aplicación sin TLS y en una red privada de Docker. | Revisar en cada reporte. |
+| Hallazgos de las reglas del registro de Semgrep | `sast` | Se analizaron los cinco más relevantes: cuatro verdaderos positivos, que se corrigen o se asignan a IaC, y un falso positivo. | Analizar cada hallazgo nuevo en el registro de evidencias. |
 
-Los errores de empaquetado o ejecución también pueden dejar un check en rojo. Antes de decidir cómo resolverlo, se revisa el primer paso fallido del job y el motivo que indica su log.
+Una excepción nueva requiere un PR con su justificación y la aprobación de otro integrante.
 
-El job `sca` publica `license-report.json` con los metadatos de licencia de las bibliotecas del SBOM. Las bibliotecas sin metadatos se incluyen en `needs_review` para contrastar su licencia con el proyecto publicador. Esa clasificación es informativa y no activa el bloqueo de Grype.
+## Protección de la rama main
 
-## VEX de Tomcat embebido
+La rama `main` está protegida en GitHub. Para verificarlo: `gh api repos/f-magdiel/spring-petclinic/branches/main/protection`.
 
-Antes de usar el [VEX de CVE-2026-133325](sbom/vex/petclinic-tomcat.openvex.json), `sca` ejecuta una prueba de integración que comprueba que el motor y el host de Tomcat embebido arrancan sin clustering. La declaración se limita a Tomcat `11.0.29` en el JAR de PetClinic con la configuración probada. El umbral High sigue aplicándose a los demás hallazgos con corrección disponible.
+| Regla | Valor |
+| --- | --- |
+| Cambios solo por pull request | Sí |
+| Aprobaciones requeridas | 1 |
+| La rama debe estar al día con `main` | Sí |
+| Checks obligatorios | `secretos`, `sast`, `sca`, `build`, `dast` (DevSecOps) y `build (17)` (builds de Maven y Gradle) |
+| Force push y borrado de la rama | Bloqueados |
+| Aplicación a administradores | No: un administrador puede fusionar sin cumplir las reglas |
 
-Para el despliegue de la entrega, Persona 3 debe construir la imagen desde el JAR del equipo, mantener Tomcat sin clustering y verificar esa condición en el despliegue final. Si cambia la configuración, se debe reevaluar el VEX. Cuando se publique Tomcat `11.0.30`, corresponde actualizar y retirar la declaración de la corrida.
-
-## Protección de ramas
-
-El workflow comunica el resultado de cada check a GitHub. Para impedir un merge cuando falle un control, el equipo debe marcar `secretos`, `sast` y `sca` como checks obligatorios en la protección de la rama destino. La configuración efectiva debe verificarse en GitHub.
+Cuando se incorpore `iac`, se agrega también como check obligatorio.
 
 ## Evidencia
 
-El [registro del pipeline](../evidencia/pipeline-devsecops.md) reúne las corridas de Gitleaks, el bloqueo de Semgrep por la exposición de Actuator, el bloqueo de Grype y las corridas posteriores a las correcciones.
+El [registro del pipeline](../evidencia/pipeline-devsecops.md) reúne las corridas de cada control, incluida una evidencia de bloqueo real por etapa:
+
+- **Gitleaks:** clave falsa detectada en la corrida #76.
+- **Semgrep:** exposición de Actuator en el PR #1.
+- **Grype:** dependencias vulnerables en los PR #3 y #16.
+- **ZAP:** regla 10021 en `FAIL` en el PR #35.
+
+También incluye las corridas posteriores a cada corrección.

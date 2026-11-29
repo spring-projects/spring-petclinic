@@ -229,12 +229,26 @@ con la de Maven para el SBOM generado en `security/sbom/sbom.cdx.json`.
 
 ### Protección de la rama main
 
-Persona 1 confirmó que la configuración de protección está aplicada a
-`main`. La captura muestra el requisito de pull request con una
-aprobación, los checks obligatorios habilitados y la actualización de
-la rama antes de fusionar. Para este control se conserva la captura 21.
+La primera captura de este control mostraba el formulario de un ruleset
+que no llegó a guardarse. El 29 de noviembre la API de GitHub respondía
+*Branch not protected* para `main` y no había rulesets, así que la
+protección no estaba activa. Ese mismo día se configuró una regla de
+protección de rama y las capturas 21 y 21b se reemplazaron por la
+configuración vigente:
 
-[Configuración de revisión y checks](21-proteccion-main.png)
+- Cambios solo por pull request, con 1 aprobación.
+- La rama debe estar al día con `main` antes de fusionar.
+- Checks obligatorios: `secretos`, `sast`, `sca`, `build (17)`, `build` y
+  `dast`.
+- Force push y borrado de la rama bloqueados.
+- La regla no se aplica a administradores.
+
+La configuración se puede verificar con
+`gh api repos/f-magdiel/spring-petclinic/branches/main/protection`. El
+detalle está en la [política de bloqueo](../security/politica-de-bloqueo.md#protección-de-la-rama-main).
+
+[Pull request y aprobación obligatorios](21-proteccion-main.png) ·
+[Checks obligatorios y rama al día](21b-proteccion-main-checks.png)
 
 ### Validación de Dependabot
 
@@ -249,3 +263,163 @@ un máximo de cinco PR de actualización abiertos.
 
 Persona 1 confirmó el envío a Persona 3 de los enlaces al SBOM, el
 reporte de licencias, el resultado de Grype y el VEX para la priorización.
+
+## Construcción de la imagen de contenedor
+
+**Entregable.** [`infra/Dockerfile`](../infra/Dockerfile) construye la
+imagen de ejecución a partir de `eclipse-temurin:17-jre-noble`, fijada por
+el digest de su índice multiplataforma. La imagen crea el usuario de
+sistema `10001` sin shell de inicio, copia el JAR como propiedad de root
+para que el proceso no pueda modificarlo y declara un `HEALTHCHECK` contra
+`/actuator/health`. [`infra/Dockerfile.dockerignore`](../infra/Dockerfile.dockerignore)
+limita el contexto de construcción al JAR.
+
+**Pipeline.** El job `sca` publica como artefacto `petclinic-jar` el mismo
+JAR que empaquetó, probó sin clustering y escaneó con Grype. El job
+`build` depende de `secretos`, `sast` y `sca`, construye `petclinic:ci` con
+ese JAR, falla si la imagen se ejecuta como root y publica la imagen como
+artefacto `petclinic-image` para los jobs `iac` y `dast`. Así el SBOM y el
+VEX describen el binario que contiene la imagen.
+
+**Verificación local.** El contenedor arrancó con
+`uid=10001(petclinic)`, `/actuator/health` respondió `UP`, `/` y `/owners`
+respondieron 200 y Docker marcó el healthcheck como `healthy`. Un intento
+de modificar `/app/app.jar` desde el contenedor terminó en
+`Permission denied`.
+
+**Resultado observado.** En la corrida DevSecOps #69 del PR #34 hacia
+`develop`, `secretos`, `sast` y `sca` pasaron y `build` terminó en verde en
+22 segundos. La corrida publicó `petclinic-image` (152 MB) y
+`petclinic-jar` (57.2 MB) junto con `sbom.cdx.json` y `license-report`. El
+paso de verificación registró `Usuario de la imagen: 10001:10001`.
+
+[Diagrama de jobs y artefactos de la corrida #69](23-build-imagen-artefactos.png) ·
+[Verificación de usuario no root en el job `build`](24-build-usuario-no-root.png) ·
+[Corrida #69](https://github.com/f-magdiel/spring-petclinic/actions/runs/46307133311) ·
+[PR #34](https://github.com/f-magdiel/spring-petclinic/pull/34)
+
+## DAST con ZAP baseline
+
+**Entregable.** El job `dast` depende de `build`. Carga la imagen
+`petclinic:ci`, la levanta en una red de Docker aislada, espera a que
+`/actuator/health` responda y ejecuta ZAP baseline 2.17.1, fijado por
+digest, contra esa instancia propia. Las reglas están en
+[`.zap/rules.tsv`](../.zap/rules.tsv) y el job publica los reportes HTML,
+JSON y Markdown como artefacto `zap-baseline`, además del resumen en la
+corrida.
+
+**Reglas.** `FAIL` cubre hallazgos graves que hoy no existen en PetClinic,
+como cookies sin HttpOnly, configuración CORS abierta, librerías JS
+vulnerables o divulgación de código, hashes o datos personales. `WARN`
+cubre los hallazgos presentes y trazados al modelo de amenazas: cabeceras
+de seguridad ausentes, falta de token CSRF (T4) y los errores de `/oups`
+(T9), además de las reglas que dependen del entorno, como TLS y cookies
+`Secure` (T2 y T8). `IGNORE` se limita a dos reglas informativas con su
+motivo. ZAP se ejecuta con `-I`: los `WARN` no fallan el job y cualquier
+`FAIL` lo termina con código 1.
+
+**Resultado observado.** En la corrida DevSecOps #73 del PR #35, los cinco
+jobs terminaron en verde y `dast` tardó 1 minuto y 17 segundos. ZAP
+reportó 0 alertas High, 3 Medium, 7 Low y 3 informativas, sin ningún
+`FAIL`.
+
+**Prueba del gate.** Para comprobar el bloqueo se subió al PR un commit
+temporal que cambiaba la regla 10021 (X-Content-Type-Options) de `WARN` a
+`FAIL`. En esa corrida `dast` falló con `FAIL-NEW: 1` y
+`Process completed with exit code 1`. El commit se revirtió y la corrida
+siguiente volvió a verde.
+
+[Pipeline completo en verde](25-dast-pipeline-verde.png) ·
+[Resumen de alertas de ZAP](26-dast-resumen-zap.png) ·
+[Bloqueo de `dast` con la regla 10021 en FAIL](27-dast-gate-bloqueo.png) ·
+[Corrida #73 en verde](https://github.com/f-magdiel/spring-petclinic/actions/runs/46309529352) ·
+[Job `dast` bloqueado](https://github.com/f-magdiel/spring-petclinic/actions/runs/46309131240/job/141491978593) ·
+[PR #35](https://github.com/f-magdiel/spring-petclinic/pull/35)
+
+## Reporte y bloqueo de Gitleaks
+
+**Entregable.** El job `secretos` escribe `gitleaks.json` con los valores
+ocultos por `--redact` y lo publica como artefacto `gitleaks-report`,
+también cuando el escaneo encuentra un secreto. El código de salida de
+Gitleaks sigue decidiendo el resultado del job.
+
+**Resultado observado.** En la corrida DevSecOps del PR #36 los cinco jobs
+terminaron en verde. La corrida publicó `gitleaks-report` (145 bytes, sin
+hallazgos) junto con los demás reportes.
+
+**Prueba del gate.** Se subió al PR un commit temporal con un archivo de
+propiedades que contenía una clave de API **falsa**. En la corrida #76,
+Gitleaks escaneó 1019 commits, reportó `leaks found: 1` y terminó con
+código 1. `secretos` falló y `build` y `dast` no se ejecutaron porque
+dependen de los tres controles iniciales. Como Gitleaks revisa todo el
+historial, el commit de prueba se eliminó de la rama del PR con un force
+push en lugar de revertirlo. Así el valor falso no llega a `develop` ni a
+`main`.
+
+[Artefacto `gitleaks-report`](28-secretos-reporte-artefacto.png) ·
+[Corrida #76 bloqueada por `secretos`](29-secretos-gate-bloqueo.png) ·
+[Log de Gitleaks con el hallazgo](30-secretos-log-bloqueo.png) ·
+[Corrida en verde](https://github.com/f-magdiel/spring-petclinic/actions/runs/46311719546) ·
+[Corrida #76 bloqueada](https://github.com/f-magdiel/spring-petclinic/actions/runs/46312139338) ·
+[PR #36](https://github.com/f-magdiel/spring-petclinic/pull/36)
+
+## ZAP full scan local
+
+**Alcance.** El full scan se ejecutó en local contra la instancia propia:
+la imagen `infra/Dockerfile` en una red de Docker aislada, sin exponer el
+servicio fuera del equipo. A diferencia del baseline del pipeline, incluye
+el escaneo activo (inyección SQL, XSS, path traversal, SSRF, Log4Shell,
+Spring4Shell, entre otras). Se usaron la misma imagen de ZAP 2.17.1 fijada
+por digest y las mismas reglas de [`.zap/rules.tsv`](../.zap/rules.tsv).
+
+```bash
+./mvnw -DskipTests package
+docker build -f infra/Dockerfile -t petclinic:local .
+docker network create dast
+docker run -d --name petclinic-dast --network dast petclinic:local
+mkdir -p zap && chmod 777 zap && cp .zap/rules.tsv zap/
+docker run --rm --shm-size=2g --network dast -v "$PWD/zap:/zap/wrk:rw" \
+  ghcr.io/zaproxy/zaproxy@sha256:d0fa70b1d435b883ed66ab97f8b50a5406dc75e9fbaeef80a8884293c8f9437c \
+  zap-full-scan.py -t http://petclinic-dast:8080 -c rules.tsv -m 3 -T 45 \
+  -z "-config scanner.threadPerHost=2" \
+  -r zap-full-scan.html -J zap-full-scan.json -w zap-full-scan.md
+```
+
+**API scan.** No aplica: PetClinic no expone una especificación OpenAPI.
+`/v3/api-docs`, `/v2/api-docs`, `/openapi.json` y `/swagger-ui.html`
+responden 404.
+
+**Ejecución.** El primer intento terminó con código 3: la regla de XSS
+basado en DOM (40026) abre Firefox dentro del contenedor y, con la memoria
+compartida por defecto de Docker (64 MB), el navegador dejó de responder y
+ZAP se detuvo. El segundo intento usó `--shm-size=2g` y dos hilos por host,
+conservó todas las reglas y terminó con código 2, que en ZAP significa
+avisos sin fallos.
+
+**Resultado observado.** 0 alertas High, 5 Medium, 7 Low y 4 informativas.
+Ninguna regla `FAIL` se activó y 133 reglas pasaron, entre ellas las de
+inyección SQL (40018 a 40022 y 40027), XSS reflejado, persistente y basado
+en DOM (40012, 40014, 40016, 40017 y 40026), path traversal (6), inclusión
+remota de archivos (7), SSRF (40046), Log4Shell (40043) y Spring4Shell
+(40045).
+
+[Resumen del full scan](31-dast-full-scan-resumen.png) ·
+[Reporte HTML](dast/zap-full-scan.html) ·
+[Reporte JSON](dast/zap-full-scan.json) ·
+[Reporte Markdown](dast/zap-full-scan.md)
+
+## Análisis de cinco hallazgos DAST para la entrega final
+
+| Hallazgo | Clasificación | Análisis y evidencia |
+|---|---|---|
+| Falta de token anti-CSRF (10202 pasiva y 20012 activa, Medium) | Verdadero positivo | El formulario `add-owner-form` de `/owners/new` se envía por POST sin token, y la regla activa confirmó que el servidor acepta el envío. Lo mismo aplica a los formularios de edición de dueños, mascotas y visitas. Una página externa podría hacer que el navegador del personal cree o modifique registros. Corresponde a la amenaza T4 y al requisito ASVS #6 (V4.2.2). La mitigación es Spring Security con protección CSRF y SameSite en la cookie. Queda abierto y documentado como `WARN` hasta incorporar autenticación. |
+| CSP no configurada (10038, Medium) | Verdadero positivo | Ninguna respuesta HTML envía `Content-Security-Policy`. Sin CSP, si apareciera un XSS no habría una segunda barrera que limite qué scripts se ejecutan. El riesgo actual es bajo: Thymeleaf escapa la salida y las reglas activas de XSS (40012, 40014, 40016, 40017 y 40026) no encontraron explotación. La mitigación es definir una CSP restrictiva (`default-src 'self'`). |
+| Falta de protección contra clickjacking (10020, Medium) | Verdadero positivo | Las páginas no envían `X-Frame-Options` ni `frame-ancestors`. Un sitio externo podría cargar PetClinic en un iframe invisible y engañar al usuario para que pulse botones de los formularios. La mitigación es `X-Frame-Options: DENY` o `frame-ancestors 'none'` en la CSP. Se agrupa con 10021, 10063 y 90004 como cabeceras de seguridad ausentes, candidatas a remediación. |
+| Fuga de información de Spring Actuator (40042, Medium) | Falso positivo en cuanto al riesgo | ZAP detectó que `/actuator/health` responde. La respuesta solo contiene `{"groups":["liveness","readiness"],"status":"UP"}`, sin detalles de componentes. La exposición es intencional: la usan el `HEALTHCHECK` de la imagen y el job `dast`. La prueba confirma que la corrección del PR #2 se mantiene: solo `health` e `info` están expuestos, y `/actuator/env`, `/actuator/heapdump` y `/actuator/beans` responden 404 (amenaza T10). |
+| Divulgación de errores en `/oups` (10023 y 90022, Low) | Verdadero positivo de bajo impacto | `/oups` es una ruta de demostración que lanza una excepción a propósito y responde 500. La página HTML solo muestra "Something happened... An internal server error occurred." y la respuesta JSON contiene `timestamp`, `status`, `error` y `path`, sin traza ni clase de excepción. Confirma que la mitigación de la amenaza T9 funciona. Para producción se recomienda retirar la ruta. |
+
+El hallazgo 10031 (atributo HTML controlado por el usuario en la búsqueda
+por apellido) es informativo: ZAP señala que el parámetro `lastName` se
+refleja en el valor del campo, pero las reglas activas de XSS no lograron
+inyectar código porque Thymeleaf escapa el valor. Se clasifica como falso
+positivo y queda como caso del plan de pentest.

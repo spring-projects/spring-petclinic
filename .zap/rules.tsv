@@ -1,0 +1,46 @@
+# Reglas de ZAP baseline para Spring PetClinic (zap-baseline.py -c rules.tsv -I).
+# Formato: ID<TAB>ACCIÓN<TAB>(nombre). Acciones: FAIL bloquea el job, WARN solo avisa, IGNORE no reporta.
+# Las reglas que no aparecen aquí usan la acción por defecto de ZAP: WARN.
+# Criterio en security/politica-de-bloqueo.md.
+#
+# FAIL: hallazgos graves que hoy no existen en PetClinic. Si aparecen, el PR se bloquea.
+10003	FAIL	(Vulnerable JS Library (Powered by Retire.js))
+10010	FAIL	(Cookie No HttpOnly Flag)
+10017	FAIL	(Cross-Domain JavaScript Source File Inclusion)
+10024	FAIL	(Information Disclosure - Sensitive Information in URL)
+10033	FAIL	(Directory Browsing)
+10036	FAIL	(HTTP Server Response Header)
+10037	FAIL	(Server Leaks Information via X-Powered-By HTTP Response Header Field(s))
+10056	FAIL	(X-Debug-Token Information Leak)
+10057	FAIL	(Username Hash Found)
+10062	FAIL	(PII Disclosure)
+10097	FAIL	(Hash Disclosure)
+10098	FAIL	(Cross-Domain Misconfiguration)
+10099	FAIL	(Source Code Disclosure)
+10115	FAIL	(Script Served From Malicious Domain (polyfill))
+20020	FAIL	(Server Side Technology Version with Known Vulnerabilities)
+90001	FAIL	(Insecure JSF ViewState)
+90002	FAIL	(Java Serialization Object)
+#
+# WARN: hallazgos presentes y conocidos, trazados al modelo de amenazas, con corrección planificada.
+10020	WARN	(Anti-clickjacking Header - cabeceras de seguridad pendientes)
+10021	WARN	(X-Content-Type-Options Header Missing - cabeceras de seguridad pendientes)
+10038	WARN	(Content Security Policy (CSP) Header Not Set - cabeceras de seguridad pendientes)
+10063	WARN	(Permissions Policy Header Not Set - cabeceras de seguridad pendientes)
+90004	WARN	(Insufficient Site Isolation Against Spectre Vulnerability - cabeceras de seguridad pendientes)
+10202	WARN	(Absence of Anti-CSRF Tokens - amenaza T4, requiere Spring Security)
+10023	WARN	(Information Disclosure - Debug Error Messages - /oups, amenaza T9)
+90022	WARN	(Application Error Disclosure - /oups, amenaza T9)
+10031	WARN	(User Controllable HTML Element Attribute (Potential XSS) - búsqueda por apellido; Thymeleaf escapa el valor, revisar en el pentest)
+#
+# WARN: dependen del entorno (sin TLS en CI, red de Docker) y se revisan en cada reporte.
+10011	WARN	(Cookie Without Secure Flag - sin TLS en CI, amenazas T2 y T8)
+10035	WARN	(Strict-Transport-Security Header - sin TLS en CI, amenaza T8)
+10054	WARN	(Cookie without SameSite Attribute - amenaza T2)
+2	WARN	(Private IP Disclosure - la red de Docker usa direcciones privadas)
+3	WARN	(Session ID in URL Rewrite - amenaza T2)
+#
+# IGNORE: reglas informativas sin riesgo para PetClinic.
+10109	IGNORE	(Modern Web Application - solo identifica el tipo de aplicación)
+10049	IGNORE	(Content Cacheability - informativa, no indica una vulnerabilidad)
+10116	IGNORE	(ZAP is Out of Date - la imagen de ZAP está fijada por digest a propósito)
