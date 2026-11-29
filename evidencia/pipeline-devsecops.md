@@ -321,3 +321,30 @@ siguiente volvió a verde.
 [Corrida #73 en verde](https://github.com/f-magdiel/spring-petclinic/actions/runs/46309529352) ·
 [Job `dast` bloqueado](https://github.com/f-magdiel/spring-petclinic/actions/runs/46309131240/job/141491978593) ·
 [PR #35](https://github.com/f-magdiel/spring-petclinic/pull/35)
+
+## Reporte y bloqueo de Gitleaks
+
+**Entregable.** El job `secretos` escribe `gitleaks.json` con los valores
+ocultos por `--redact` y lo publica como artefacto `gitleaks-report`,
+también cuando el escaneo encuentra un secreto. El código de salida de
+Gitleaks sigue decidiendo el resultado del job.
+
+**Resultado observado.** En la corrida DevSecOps del PR #36 los cinco jobs
+terminaron en verde. La corrida publicó `gitleaks-report` (145 bytes, sin
+hallazgos) junto con los demás reportes.
+
+**Prueba del gate.** Se subió al PR un commit temporal con un archivo de
+propiedades que contenía una clave de API **falsa**. En la corrida #76,
+Gitleaks escaneó 1019 commits, reportó `leaks found: 1` y terminó con
+código 1. `secretos` falló y `build` y `dast` no se ejecutaron porque
+dependen de los tres controles iniciales. Como Gitleaks revisa todo el
+historial, el commit de prueba se eliminó de la rama del PR con un force
+push en lugar de revertirlo. Así el valor falso no llega a `develop` ni a
+`main`.
+
+[Artefacto `gitleaks-report`](28-secretos-reporte-artefacto.png) ·
+[Corrida #76 bloqueada por `secretos`](29-secretos-gate-bloqueo.png) ·
+[Log de Gitleaks con el hallazgo](30-secretos-log-bloqueo.png) ·
+[Corrida en verde](https://github.com/f-magdiel/spring-petclinic/actions/runs/46311719546) ·
+[Corrida #76 bloqueada](https://github.com/f-magdiel/spring-petclinic/actions/runs/46312139338) ·
+[PR #36](https://github.com/f-magdiel/spring-petclinic/pull/36)
