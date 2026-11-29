@@ -283,3 +283,41 @@ paso de verificación registró `Usuario de la imagen: 10001:10001`.
 [Verificación de usuario no root en el job `build`](24-build-usuario-no-root.png) ·
 [Corrida #69](https://github.com/f-magdiel/spring-petclinic/actions/runs/46307133311) ·
 [PR #34](https://github.com/f-magdiel/spring-petclinic/pull/34)
+
+## DAST con ZAP baseline
+
+**Entregable.** El job `dast` depende de `build`. Carga la imagen
+`petclinic:ci`, la levanta en una red de Docker aislada, espera a que
+`/actuator/health` responda y ejecuta ZAP baseline 2.17.1, fijado por
+digest, contra esa instancia propia. Las reglas están en
+[`.zap/rules.tsv`](../.zap/rules.tsv) y el job publica los reportes HTML,
+JSON y Markdown como artefacto `zap-baseline`, además del resumen en la
+corrida.
+
+**Reglas.** `FAIL` cubre hallazgos graves que hoy no existen en PetClinic,
+como cookies sin HttpOnly, configuración CORS abierta, librerías JS
+vulnerables o divulgación de código, hashes o datos personales. `WARN`
+cubre los hallazgos presentes y trazados al modelo de amenazas: cabeceras
+de seguridad ausentes, falta de token CSRF (T4) y los errores de `/oups`
+(T9), además de las reglas que dependen del entorno, como TLS y cookies
+`Secure` (T2 y T8). `IGNORE` se limita a dos reglas informativas con su
+motivo. ZAP se ejecuta con `-I`: los `WARN` no fallan el job y cualquier
+`FAIL` lo termina con código 1.
+
+**Resultado observado.** En la corrida DevSecOps #73 del PR #35, los cinco
+jobs terminaron en verde y `dast` tardó 1 minuto y 17 segundos. ZAP
+reportó 0 alertas High, 3 Medium, 7 Low y 3 informativas, sin ningún
+`FAIL`.
+
+**Prueba del gate.** Para comprobar el bloqueo se subió al PR un commit
+temporal que cambiaba la regla 10021 (X-Content-Type-Options) de `WARN` a
+`FAIL`. En esa corrida `dast` falló con `FAIL-NEW: 1` y
+`Process completed with exit code 1`. El commit se revirtió y la corrida
+siguiente volvió a verde.
+
+[Pipeline completo en verde](25-dast-pipeline-verde.png) ·
+[Resumen de alertas de ZAP](26-dast-resumen-zap.png) ·
+[Bloqueo de `dast` con la regla 10021 en FAIL](27-dast-gate-bloqueo.png) ·
+[Corrida #73 en verde](https://github.com/f-magdiel/spring-petclinic/actions/runs/46309529352) ·
+[Job `dast` bloqueado](https://github.com/f-magdiel/spring-petclinic/actions/runs/46309131240/job/141491978593) ·
+[PR #35](https://github.com/f-magdiel/spring-petclinic/pull/35)
