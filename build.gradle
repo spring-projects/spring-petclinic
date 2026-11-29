@@ -76,6 +76,7 @@ checkstyle {
 nohttp {
   source.exclude 'evidencia/sbom.cdx.json'
   source.exclude 'security/sbom/sbom.cdx.json'
+  source.exclude 'evidencia/dast/**'
 }
 
 checkstyleNohttp {
