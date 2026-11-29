@@ -389,6 +389,7 @@ en DOM (40012, 40014, 40016, 40017 y 40026), path traversal (6), inclusión
 remota de archivos (7), SSRF (40046), Log4Shell (40043) y Spring4Shell
 (40045).
 
+[Resumen del full scan](31-dast-full-scan-resumen.png) ·
 [Reporte HTML](dast/zap-full-scan.html) ·
 [Reporte JSON](dast/zap-full-scan.json) ·
 [Reporte Markdown](dast/zap-full-scan.md)
