@@ -61,24 +61,70 @@ ejecutar el build de Gradle con sus verificaciones, usa el segundo comando.
 ./gradlew build
 ```
 
+### Pipeline DevSecOps
+
 El [workflow DevSecOps](.github/workflows/devsecops.yml) se ejecuta en PR
-hacia `develop` y `main`. En **Checks** puedes abrir `secretos` (Gitleaks),
-`sast` (Semgrep) y `sca` (Syft y Grype). Los workflows de build de Maven y
-Gradle se ejecutan en los PR hacia `main`.
+hacia `develop` y `main`. Los workflows de build de Maven y Gradle se
+ejecutan en los PR hacia `main`.
 
-En **Actions → DevSecOps → Summary → Artifacts** están
-`sbom.cdx.json` y `license-report`. Para ver el umbral y el resultado de
-Grype, abre el log de `sca`. Los resultados SARIF publicados se consultan
-en **Security → Code scanning**.
+| Job | Herramienta | Depende de | Artefactos |
+| --- | --- | --- | --- |
+| `secretos` | Gitleaks | — | `gitleaks-report` |
+| `sast` | Semgrep | — | SARIF en Code scanning |
+| `sca` | Syft, Grype y reporte de licencias | — | `sbom.cdx.json`, `license-report`, `petclinic-jar` y SARIF en Code scanning |
+| `build` | Docker (`infra/Dockerfile`) | `secretos`, `sast` y `sca` | `petclinic-image` |
+| `dast` | ZAP baseline (`.zap/rules.tsv`) | `build` | `zap-baseline` y resumen en la corrida |
 
-La [política de bloqueo](security/politica-de-bloqueo.md) especifica los
-umbrales, el criterio de licencias y el alcance del VEX de Tomcat. El
+Los artefactos se descargan desde **Actions → DevSecOps → Summary →
+Artifacts**. Los resultados SARIF se consultan en **Security → Code
+scanning**. La rama `main` exige un PR con una aprobación y estos checks en
+verde.
+
+La [política de bloqueo](security/politica-de-bloqueo.md) explica qué
+bloquea y qué solo avisa en cada herramienta, los umbrales, las excepciones
+vigentes (incluido el VEX de Tomcat) y la protección de `main`. El
 [registro de evidencias](evidencia/pipeline-devsecops.md) enlaza las
-corridas y los PR de remediación.
+corridas, los bloqueos y los PR de remediación.
+
+### Imagen de contenedor
+
+[`infra/Dockerfile`](infra/Dockerfile) construye la imagen de ejecución a
+partir del JAR empaquetado: JRE 17 fijada por digest, usuario no root
+(`10001`) y `HEALTHCHECK` contra `/actuator/health`. La imagen base es
+multiplataforma, así que funciona en equipos Intel y Apple Silicon.
+
+```bash
+./mvnw -DskipTests package
+docker build -f infra/Dockerfile -t petclinic:local .
+docker run --rm -p 8080:8080 petclinic:local
+```
+
+### DAST con ZAP en local
+
+Para reproducir el baseline del pipeline contra la instancia propia, crea
+una red de Docker, levanta la imagen y ejecuta ZAP con las reglas del
+repositorio. Escanea solo instancias del equipo.
+
+```bash
+docker network create dast
+docker run -d --name petclinic-dast --network dast petclinic:local
+mkdir -p zap && chmod 777 zap && cp .zap/rules.tsv zap/
+docker run --rm --network dast -v "$PWD/zap:/zap/wrk:rw" \
+  ghcr.io/zaproxy/zaproxy@sha256:d0fa70b1d435b883ed66ab97f8b50a5406dc75e9fbaeef80a8884293c8f9437c \
+  zap-baseline.py -t http://petclinic-dast:8080 -c rules.tsv -I -r zap-baseline.html
+```
+
+El full scan, que incluye el escaneo activo, se documenta con su comando y
+sus resultados en el [registro de evidencias](evidencia/pipeline-devsecops.md#zap-full-scan-local).
+Al terminar, limpia el entorno:
+
+```bash
+docker rm -f petclinic-dast && docker network rm dast
+```
 
 ## Building a Container
 
-There is no `Dockerfile` in this project. You can build a container image (if you have a docker daemon) using the Spring Boot build plugin:
+Besides `infra/Dockerfile` (see above), you can build a container image (if you have a docker daemon) using the Spring Boot build plugin:
 
 ```bash
 ./mvnw spring-boot:build-image
