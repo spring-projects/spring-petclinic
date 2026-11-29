@@ -247,8 +247,14 @@ La configuración se puede verificar con
 `gh api repos/f-magdiel/spring-petclinic/branches/main/protection`. El
 detalle está en la [política de bloqueo](../security/politica-de-bloqueo.md#protección-de-la-rama-main).
 
+**Resultado observado.** El PR #39, que integra `develop` en `main`,
+pasó los 9 checks pero quedó bloqueado con *Review required* y
+*Merging is blocked* hasta recibir la aprobación de otro integrante con
+permiso de escritura. Quien abre el PR no puede aprobarlo.
+
 [Pull request y aprobación obligatorios](21-proteccion-main.png) ·
-[Checks obligatorios y rama al día](21b-proteccion-main-checks.png)
+[Checks obligatorios y rama al día](21b-proteccion-main-checks.png) ·
+[PR #39 bloqueado por falta de aprobación](32-proteccion-main-revision-requerida.png)
 
 ### Validación de Dependabot
 
