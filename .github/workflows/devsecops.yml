@@ -19,11 +19,22 @@ jobs:
 
       - name: Escanear el historial con Gitleaks
         run: |
+          mkdir -p "$RUNNER_TEMP/gitleaks"
           docker run --rm \
             --user "$(id -u):$(id -g)" \
             --volume "$GITHUB_WORKSPACE:/repo:ro" \
+            --volume "$RUNNER_TEMP/gitleaks:/reports" \
             ghcr.io/gitleaks/gitleaks@sha256:c00b6bd0aeb3071cbcb79009cb16a60dd9e0a7c60e2be9ab65d25e6bc8abbb7f \
-            git --redact /repo
+            git --redact --report-format json --report-path /reports/gitleaks.json /repo
+
+      - name: Publicar el reporte de Gitleaks
+        if: ${{ !cancelled() }}
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: gitleaks-report
+          path: ${{ runner.temp }}/gitleaks/gitleaks.json
+          if-no-files-found: warn
+          retention-days: 30
 
   sast:
     runs-on: ubuntu-latest
