@@ -19,7 +19,7 @@
 
 ![DFD de PetClinic con límites de confianza](img/dfd.png)
 
-Captura del DFD en OWASP Threat Dragon, con los 4 límites de confianza. Los elementos en rojo tienen amenazas abiertas.
+Captura del DFD en OWASP Threat Dragon, con los 4 límites de confianza, actualizada el 29 de noviembre de 2026. Los elementos en rojo tienen amenazas abiertas; D3 ya no aparece en rojo porque T7 está mitigada.
 
 Fuente editable: [`modelo-threat-dragon.json`](../threat-model/modelo-threat-dragon.json). Las amenazas están en [`amenazas.md`](../threat-model/amenazas.md).
 
