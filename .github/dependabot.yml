@@ -16,6 +16,10 @@ updates:
     open-pull-requests-limit: 5
     labels:
       - "dependencies"
+    ignore:
+      # Checkstyle 13 o superior requiere Java 21; el proyecto y el CI usan Java 17.
+      - dependency-name: "com.puppycrawl.tools:checkstyle"
+        update-types: ["version-update:semver-major"]
 
   # Dependencias del proyecto Gradle.
   - package-ecosystem: "gradle"
@@ -28,6 +32,10 @@ updates:
     open-pull-requests-limit: 5
     labels:
       - "dependencies"
+    ignore:
+      # Checkstyle 13 o superior requiere Java 21; el proyecto y el CI usan Java 17.
+      - dependency-name: "com.puppycrawl.tools:checkstyle"
+        update-types: ["version-update:semver-major"]
 
   # Versiones de las acciones de GitHub.
   - package-ecosystem: "github-actions"
@@ -44,6 +52,18 @@ updates:
   # Imágenes base del Dockerfile de desarrollo.
   - package-ecosystem: "docker"
     directory: "/.devcontainer"
+    schedule:
+      interval: "weekly"
+      day: "monday"
+      time: "08:00"
+      timezone: "America/Guatemala"
+    open-pull-requests-limit: 5
+    labels:
+      - "dependencies"
+
+  # Imagen base de ejecución (infra/Dockerfile), fijada por digest.
+  - package-ecosystem: "docker"
+    directory: "/infra"
     schedule:
       interval: "weekly"
       day: "monday"
