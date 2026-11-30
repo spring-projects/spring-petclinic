@@ -42,7 +42,7 @@ Amenaza, requisito ASVS que la cubre y control que la verifica. Estados del cont
 
 | Amenaza | Requisito ASVS | Control que la verifica | Estado del control | Evidencia |
 |---|---|---|---|---|
-| T1 Suplantación de personal de la clínica | #19 (V2.1.1), #5 (V4.1.1) | Revisión del diseño; casos de autenticación del plan de pentest (WSTG-ATHN). El escaneo autenticado de ZAP no aplica mientras PetClinic no tenga inicio de sesión. | Manual y planificado | DFD; plan de pentest |
+| T1 Suplantación de personal de la clínica | #19 (V2.1.1), #5 (V4.1.1) | Revisión del diseño; casos de autenticación del plan de pentest (WSTG-ATHN). El escaneo autenticado de ZAP no aplica mientras PetClinic no tenga inicio de sesión. | Manual y planificado | DFD; [plan de pentest](../../pentest-plan.md) |
 | T2 Robo de sesión por cookie sin atributos de protección | #20 (V3.4.1 a V3.4.3), #7 (V9.1.1) | ZAP baseline con las reglas 10011 (Secure), 10054 (SameSite) y 3 (ID de sesión en URL) en `WARN`; Checkov sobre los manifiestos de k8s | Activo (ZAP); pendiente (IaC) | Job `dast`, `.zap/rules.tsv` |
 | T3 Asignación masiva de campos (id) en los formularios | #4 (V5.1.2) | Pruebas unitarias de los controladores; regla propia de Semgrep para `@InitBinder` | Activo (pruebas); pendiente (Semgrep) | `OwnerController`, `PetController`, `VisitController` |
 | T4 Falsificación de petición en sitios cruzados (CSRF) | #6 (V4.2.2) | ZAP baseline (regla 10202) y full scan (regla activa 20012), en `WARN` hasta incorporar Spring Security | Activo | Captura 26; análisis DAST en `evidencia/pipeline-devsecops.md` |
@@ -53,9 +53,9 @@ Amenaza, requisito ASVS que la cubre y control que la verifica. Estados del cont
 | T9 Mensajes de error con detalles internos | #9 (V7.4.1) | ZAP baseline y full scan, reglas 10023 y 90022 sobre `/oups` | Activo | Análisis DAST: mensaje genérico, sin traza |
 | T10 Exposición de endpoints de administración (Actuator) | #10 (V14.3.2) | Regla propia de Semgrep `petclinic-actuator-wildcard-exposure` (bloquea); el ZAP full scan (regla 40042) confirmó que solo responden `health` e `info` | Activo | Capturas 01 y 02; análisis DAST |
 | T11 Credenciales de la base de datos en claro en el repositorio | #11 (V2.10.4) | Gitleaks bloquea credenciales nuevas, pero las de desarrollo conocidas están exceptuadas en `.gitleaks.toml`; Checkov sobre `docker-compose.yml` y k8s | Activo (Gitleaks); pendiente (IaC) | Capturas 29 y 30 |
-| T12 Peticiones abusivas que saturan la aplicación | #22 (V11.1.4), #17 (V5.1.3) | Caso de límite de uso del plan de pentest (WSTG-BUSL-05); límite de tasa en el Ingress revisado con IaC | Planificado; pendiente (IaC) | Plan de pentest |
+| T12 Peticiones abusivas que saturan la aplicación | #22 (V11.1.4), #17 (V5.1.3) | Caso de límite de uso del plan de pentest (WSTG-BUSL-05); límite de tasa en el Ingress revisado con IaC | Planificado; pendiente (IaC) | [Plan de pentest](../../pentest-plan.md) |
 | T13 Contenedor sin límites de recursos | #14 (V14.1.1), #22 (V11.1.4) | El job `build` falla si la imagen corre como root; Semgrep detectó la falta de `allowPrivilegeEscalation` en k8s; Checkov sobre k8s | Activo (imagen); pendiente (k8s) | Capturas 06 y 24 |
-| T14 Acceso sin autorización a cualquier registro (IDOR) | #5 (V4.1.1), #19 (V2.1.1) | Revisión del diseño; caso IDOR del plan de pentest (WSTG-ATHZ-04) | Manual y planificado | Plan de pentest |
+| T14 Acceso sin autorización a cualquier registro (IDOR) | #5 (V4.1.1), #19 (V2.1.1) | Revisión del diseño; caso IDOR del plan de pentest (WSTG-ATHZ-04) | Manual y planificado | [Plan de pentest](../../pentest-plan.md) |
 | T15 Explotación de una dependencia vulnerable | #12 (V14.2.1), #13 (V14.2.5) | Job `sca`: SBOM con Syft, Grype (bloquea High o Critical con corrección) y VEX; Dependabot; priorización con CVSS, EPSS, KEV y alcanzabilidad | Activo | `security/sbom/priorizacion-sca.md`; capturas 12, 14 y 17 |
 | T16 Acción de terceros comprometida en el pipeline | #14 (V14.1.1) | Permisos mínimos y acciones fijadas por SHA en los cuatro workflows; Dependabot para `github-actions`; protección de `main` | Activo | Capturas 15 y 19; `devsecops.yml` |
 
