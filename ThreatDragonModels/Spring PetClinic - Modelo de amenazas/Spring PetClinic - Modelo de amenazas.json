@@ -303,7 +303,7 @@
                 {
                   "id": "5433d51a-33f5-57f3-9c01-47a8c00f4d84",
                   "title": "Mensajes de error con detalles internos",
-                  "status": "Open",
+                  "status": "Mitigated",
                   "severity": "Low",
                   "type": "Information disclosure",
                   "modelType": "STRIDE",
@@ -311,7 +311,7 @@
                   "number": 9,
                   "score": "",
                   "description": "Una página de error con traza de pila o rutas internas revela la tecnología y la estructura. La ruta /oups provoca un error a propósito. Impacto: Bajo. Probabilidad: Media. Prioridad: Baja.",
-                  "mitigation": "Mantener un error.html genérico, no habilitar server.error.include-stacktrace y verificar el comportamiento de /oups. Trazabilidad: ASVS #9 (V7.4.1). Control: ZAP baseline (pendiente)."
+                  "mitigation": "error.html genérico y sin server.error.include-stacktrace. El ZAP full scan verificó que /oups responde 500 con un mensaje genérico, sin traza ni clase de excepción. En producción se recomienda retirar la ruta /oups."
                 },
                 {
                   "id": "e0d95ece-c03a-535e-8ca7-8dc0fe15baff",
@@ -639,7 +639,7 @@
                 {
                   "id": "2e88d346-37d0-5ec5-ad82-3e71e824f1c6",
                   "title": "Cambios en el código sin revisión ni autoría verificable",
-                  "status": "Open",
+                  "status": "Mitigated",
                   "severity": "Medium",
                   "type": "Repudiation",
                   "modelType": "STRIDE",
@@ -647,7 +647,7 @@
                   "number": 7,
                   "score": "",
                   "description": "Si main no tiene protección de rama, cualquiera con permiso de escritura puede subir cambios sin pull request ni revisión. Impacto: Medio. Probabilidad: Media. Prioridad: Media.",
-                  "mitigation": "Proteger main: solo cambios por PR con revisión obligatoria y checks requeridos (secretos, sast y sca). Valorar commits firmados. Trazabilidad: ASVS #14 (V14.1.1). Control: Protección de rama (guardrail, pendiente de verificar en GitHub)."
+                  "mitigation": "Protección de la rama main activa desde el 29 de noviembre de 2026: solo cambios por pull request con 1 aprobación, rama al día y checks obligatorios secretos, sast, sca, build, dast y build (17). Force push y borrado bloqueados. Evidencia: capturas 21, 21b y 32 (PR #39 bloqueado hasta recibir aprobación). Pendiente valorar commits firmados."
                 }
               ],
               "hasOpenThreats": true,
