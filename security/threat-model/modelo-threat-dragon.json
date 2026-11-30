@@ -465,7 +465,7 @@
             "data": {
               "type": "tm.Process",
               "name": "P4\nPipeline\nde CI",
-              "description": "GitHub Actions: secretos, sast y sca.",
+              "description": "GitHub Actions: secretos, sast y sca en paralelo; build construye la imagen de infra/Dockerfile y dast ejecuta ZAP baseline contra una instancia propia en una red de Docker aislada.",
               "isTrustBoundary": false,
               "outOfScope": false,
               "reasonOutOfScope": "",
@@ -614,13 +614,13 @@
                 "text": "D3\nRepositorio Git"
               },
               "topLine": {
-                "stroke": "red",
-                "strokeWidth": 3,
+                "stroke": "#333333",
+                "strokeWidth": 1.5,
                 "strokeDasharray": null
               },
               "bottomLine": {
-                "stroke": "red",
-                "strokeWidth": 3,
+                "stroke": "#333333",
+                "strokeWidth": 1.5,
                 "strokeDasharray": null
               }
             },
@@ -650,7 +650,7 @@
                   "mitigation": "Protección de la rama main activa desde el 29 de noviembre de 2026: solo cambios por pull request con 1 aprobación, rama al día y checks obligatorios secretos, sast, sca, build, dast y build (17). Force push y borrado bloqueados. Evidencia: capturas 21, 21b y 32 (PR #39 bloqueado hasta recibir aprobación). Pendiente valorar commits firmados."
                 }
               ],
-              "hasOpenThreats": true,
+              "hasOpenThreats": false,
               "isALog": false,
               "isEncrypted": false,
               "isSigned": false,
