@@ -27,7 +27,7 @@ Un error de ejecución, por ejemplo un empaquetado fallido o una herramienta que
 
 - **Secretos:** cualquier credencial expuesta es explotable en cuanto llega al repositorio público, sin importar su tipo. Por eso no hay umbral de severidad. Las credenciales de desarrollo conocidas (`petclinic`) se exceptúan en [`.gitleaks.toml`](../.gitleaks.toml).
 - **SAST:** solo bloquean las reglas propias, escritas para un riesgo concreto de PetClinic y sin falsos positivos conocidos. Las reglas genéricas del registro mezclan lenguajes y frameworks; por ejemplo, la regla de CSRF de Django marca las plantillas Thymeleaf. Bloquear con ellas detendría PR válidos.
-- **SCA:** se bloquea lo que es grave y tiene solución disponible. Una vulnerabilidad sin corrección no se resuelve actualizando, así que se trata con priorización (CVSS, EPSS, KEV y alcanzabilidad) y, si no aplica, con VEX.
+- **SCA:** se bloquea lo que es grave y tiene solución disponible. Una vulnerabilidad sin corrección no se resuelve actualizando, así que se trata con [priorización](sbom/priorizacion-sca.md) (CVSS, EPSS, KEV y alcanzabilidad) y, si no aplica, con VEX.
 - **Licencias:** PetClinic usa Apache 2.0 y no se distribuye como producto. El reporte sirve para revisar licencias desconocidas sin detener el desarrollo.
 - **Build:** una imagen que corre como root anula el endurecimiento de `infra/Dockerfile`.
 - **DAST:** `FAIL` cubre hallazgos graves que hoy no existen, como cookies sin HttpOnly, CORS abierto, librerías JS vulnerables o divulgación de código, hashes o datos personales. Así detecta regresiones sin bloquear por hallazgos ya conocidos y planificados.
