@@ -10,7 +10,7 @@
 | P1 | Proceso | Controladores MVC y vistas | `OwnerController`, `PetController`, `VisitController`, `VetController` y plantillas Thymeleaf. |
 | P2 | Proceso | Capa de persistencia | Repositorios Spring Data JPA. |
 | P3 | Proceso | Actuator | Endpoints `/actuator/health` y `/actuator/info`. |
-| P4 | Proceso | Pipeline de CI | GitHub Actions: secretos, SAST y SCA. |
+| P4 | Proceso | Pipeline de CI | GitHub Actions: secretos, SAST y SCA en paralelo; `build` construye la imagen de `infra/Dockerfile` y `dast` ejecuta ZAP baseline contra una instancia propia en una red de Docker aislada. |
 | D1 | Almacén | Base de datos | H2, MySQL o PostgreSQL con las tablas `owners`, `pets`, `visits`, `vets`, `specialties`, `types`. |
 | D2 | Almacén | Caché de veterinarios | JCache en memoria. |
 | D3 | Almacén | Repositorio Git | Código, configuración y manifiestos. |
@@ -19,7 +19,7 @@
 
 ![DFD de PetClinic con límites de confianza](img/dfd.png)
 
-Captura del DFD en OWASP Threat Dragon, con los 4 límites de confianza. Los elementos en rojo tienen amenazas abiertas.
+Captura del DFD en OWASP Threat Dragon, con los 4 límites de confianza, actualizada el 29 de noviembre de 2026. Los elementos en rojo tienen amenazas abiertas; D3 ya no aparece en rojo porque T7 está mitigada.
 
 Fuente editable: [`modelo-threat-dragon.json`](../threat-model/modelo-threat-dragon.json). Las amenazas están en [`amenazas.md`](../threat-model/amenazas.md).
 
@@ -34,7 +34,7 @@ Fuente editable: [`modelo-threat-dragon.json`](../threat-model/modelo-threat-dra
 | F5 / F6 | P2 ↔ D1 | Consultas y registros con datos personales | JDBC, sin TLS configurado | TB2 → TB3 |
 | F7 | P2 ↔ D2 | Lista de veterinarios | En memoria | Interno |
 | F8 | E3 → D3 | Código, workflows y manifiestos | HTTPS | TB4 |
-| F9 / F10 | D3 ↔ P4 | Código fuente, SBOM, resultados SARIF | HTTPS (token del CI) | Interno de TB4 |
+| F9 / F10 | D3 ↔ P4 | Código fuente, SBOM, reporte de licencias, imagen, reportes de Gitleaks y ZAP, resultados SARIF | HTTPS (token del CI con `contents: read`) | Interno de TB4 |
 
 ## Límites de confianza
 
@@ -42,7 +42,7 @@ Fuente editable: [`modelo-threat-dragon.json`](../threat-model/modelo-threat-dra
 |---|---|---|---|
 | TB1 → TB2 | Cliente no confiable de la aplicación | Bean Validation en entidades (`@NotBlank`, `@Size`, `@Pattern`), `setDisallowedFields("id", "*.id")` en los binders, validación de paginación | Autenticación, autorización, TLS, protección CSRF, cabeceras de seguridad, límite de peticiones |
 | TB2 → TB3 | Aplicación de la base de datos | Consultas parametrizadas de JPA, usuario `petclinic` distinto de root | TLS en JDBC, mínimo privilegio en la base, secretos fuera del repositorio |
-| TB4 | Código fuente del entorno de CI | Permisos mínimos, acciones fijadas por SHA, Gitleaks, Semgrep y Grype | Protección de rama `main` con checks obligatorios |
+| TB4 | Código fuente del entorno de CI | Permisos mínimos, acciones fijadas por SHA en los cuatro workflows, Gitleaks, Semgrep, Grype con VEX, imagen no root y ZAP baseline. Protección de `main` con 1 aprobación y checks obligatorios (`secretos`, `sast`, `sca`, `build`, `dast` y `build (17)`) | Commits firmados; escaneo de IaC con Checkov y Trivy |
 
 ## Amenazas que salen del DFD
 
