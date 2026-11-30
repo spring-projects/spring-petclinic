@@ -25,6 +25,9 @@ services:
     restart: unless-stopped
     environment:
       DOCKER_TLS_CERTDIR: /certs
+    ports:
+      # Porta da aplicação publicada pelo deploy (porta 8080 do container interno).
+      - "8082:8080"
     volumes:
       - docker_data:/var/lib/docker
       - docker_certs_ca:/certs/ca

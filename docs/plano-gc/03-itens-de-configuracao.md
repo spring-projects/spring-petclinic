@@ -31,7 +31,7 @@ Armazenamento de todos os ICs: repositório Git `github.com/VitorCostaVianna/pet
 | IC-08 | Testes do upstream | Teste | `src/test/**/*Tests.java` e `I18nPropertiesSyncTest.java` | `*Tests.java`; não alterar | Upstream |
 | IC-09 | Pipeline Jenkins *(previsto)* | Pipeline | `Jenkinsfile` | um arquivo na raiz | P2 |
 | IC-10 | Configuração do Jenkins *(previsto)* | Infra | repositório/pasta definida pela P2 (ex.: `docker-compose` do Jenkins) | definido pela P2 | P2 |
-| IC-11 | Dockerfile da aplicação *(previsto)* | Entrega | `Dockerfile` | um arquivo na raiz | P5 |
+| IC-11 | Dockerfile e script de deploy da aplicação | Entrega | `Dockerfile`, `ci/deploy.sh` | imagem versionada e container `petclinic-production` | P5 |
 | IC-12 | Imagem Docker | Artefato de release | Docker Hub | `<usuario>/petclinic-cicd:X.Y.Z` | P5 |
 | IC-13 | Pacote executável (`.jar`) | Artefato de build | gerado em `target/`; guardado como artefato do build no Jenkins | `spring-petclinic-<versão>.jar` | P2 |
 | IC-14 | Documentos do repositório | Documentação | `README.md`, `CONTRIBUTING.md`, `CLAUDE.md`, `.github/pull_request_template.md` | nomes fixos | P1 |

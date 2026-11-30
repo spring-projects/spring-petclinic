@@ -15,6 +15,9 @@ Formato baseado em [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/) e
 - `Jenkinsfile`: o estágio *Teste de aceitação* publica o relatório JUnit e os screenshots de falha.
 - Seção 6 (Relatório de Status e Auditorias) do Plano de GC.
 - Plano de GC consolidado no modelo RUP (versão 1.0) em `docs/plano-gc/plano-gc.pdf`, com a fonte HTML e o script que gera o PDF em `docs/plano-gc/pdf/`.
+- Dockerfile de release, executado como usuário sem privilégios e com health check do Actuator.
+- `ci/deploy.sh`: valida uma candidata, publica o container de produção e restaura automaticamente a imagem anterior se o novo deploy falhar.
+- Seção 7 do Plano de GC, com procedimento de release, rollback, marcos e cronograma.
 
 ### Alterado
 - Versão do projeto: `4.0.0-SNAPSHOT` (upstream) → `1.0.0-SNAPSHOT`.

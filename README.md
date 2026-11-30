@@ -37,20 +37,19 @@ You can then access the Petclinic at <http://localhost:8080/>.
 You can, of course, run Petclinic in your favorite IDE.
 See below for more details.
 
-## Building a Container
+## Imagem Docker e release
 
-There is no `Dockerfile` in this project. You can build a container image (if you have a docker daemon) using the Spring Boot build plugin:
-
-```bash
-./mvnw spring-boot:build-image
-```
-
-## Running the Container Image
+O `Dockerfile` na raiz empacota o JAR Maven em uma imagem Java 17 que executa como usuário sem privilégios. Gere o JAR antes da imagem:
 
 ```bash
-docker images | grep petclinic
-docker run -p 8080:8080 docker.io/library/spring-petclinic:latest
+./mvnw -B --no-transfer-progress -DskipTests package
+docker build -t petclinic-cicd:local .
+docker run --rm -p 8080:8080 petclinic-cicd:local
 ```
+
+A aplicação fica disponível em <http://localhost:8080/> e a verificação de saúde em <http://localhost:8080/actuator/health>.
+
+No lançamento, uma tag Git `vX.Y.Z` dispara o estágio **Lançamento** do Jenkins. Ele publica `<usuario-dockerhub>/petclinic-cicd:X.Y.Z` e `latest` no Docker Hub e executa o deploy local. O Docker Hub access token fica exclusivamente na credencial Jenkins `dockerhub-petclinic`. O procedimento de release e rollback está em [seção 7 do Plano de GC](docs/plano-gc/07-gestao-releases-marcos-cronograma.md).
 
 ## In case you find a bug/suggested improvement for Spring Petclinic
 

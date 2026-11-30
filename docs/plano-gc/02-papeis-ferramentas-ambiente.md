@@ -14,7 +14,7 @@
 | Revisor de Pull Request | Revisa mudanças de outro integrante e verifica os resultados automatizados disponíveis antes da integração. |
 | Administrador do GitHub | Mantém os colaboradores e as regras de proteção da `main`. A configuração de proteção não é feita pelo Jenkins. |
 
-O P2 mantém o pipeline, mas não implementa os testes Selenium nem a imagem e o deploy da aplicação. O Jenkinsfile define os pontos de integração: `ci/acceptance.sh` para o aceite da P4; `Dockerfile` e `ci/deploy.sh` para o lançamento da P5. Esses itens ainda precisam ser entregues pelos respectivos responsáveis.
+O P2 mantém o pipeline, mas não implementa os testes Selenium nem a imagem e o deploy da aplicação. O Jenkinsfile define os pontos de integração: `ci/acceptance.sh` para o aceite da P4; `Dockerfile` e `ci/deploy.sh` para o lançamento da P5. Esses entregáveis estão versionados; a credencial Docker Hub é configurada somente no cofre do Jenkins pela P5.
 
 ## 2.2 Ferramentas
 
@@ -41,7 +41,7 @@ docker compose -f docker-compose.jenkins.yml up -d --build
 
 A interface fica em <http://localhost:8081>, mapeada para a porta 8080 do container `petclinic-jenkins`. Os dados do Jenkins, incluindo o usuário criado no Setup Wizard e a configuração do job, ficam no volume `jenkins_home`.
 
-O Compose também inicia o container `petclinic-docker`, baseado em Docker-in-Docker, em modo privilegiado. O Jenkins acessa esse daemon pela rede interna do Compose em TLS; o endpoint Docker não é publicado numa porta do host. Imagens e containers de build ficam no volume `docker_data`; os certificados do canal TLS ficam em volumes próprios. Essa configuração permite que as etapas futuras de aceite e lançamento usem Docker sem montar o socket do host.
+O Compose também inicia o container `petclinic-docker`, baseado em Docker-in-Docker, em modo privilegiado. O Jenkins acessa esse daemon pela rede interna do Compose em TLS; o endpoint Docker não é publicado numa porta do host. Imagens e containers de build ficam no volume `docker_data`; os certificados do canal TLS ficam em volumes próprios. Essa configuração permite que as etapas de aceite e lançamento usem Docker sem montar o socket do host. O deploy da P5 publica a porta 8080 do container interno na porta 8082 do host, de modo que a aplicação entregue fica em <http://localhost:8082>.
 
 Para encerrar os containers preservando os dados:
 
@@ -70,7 +70,7 @@ O `Jenkinsfile` organiza o fluxo nas seguintes etapas:
 | Testes de integração | Executa os objetivos Failsafe `integration-test` e `verify` e publica os relatórios de integração/JUnit. |
 | Cobertura | Gera o relatório JaCoCo e publica a cobertura no Jenkins. |
 | Teste de aceitação | Executará `ci/acceptance.sh`, script executável a ser fornecido pela P4. |
-| Lançamento | Executa somente em tag `vX.Y.Z`; constrói e publica a imagem Docker Hub e chama `ci/deploy.sh`, artefatos sob responsabilidade da P5. |
+| Lançamento | Executa somente em tag `vX.Y.Z`; constrói e publica a imagem Docker Hub, então chama `ci/deploy.sh` para validar a candidata e publicar o container. |
 
 O Jenkinsfile acessa as credenciais apenas durante as etapas que delas necessitam. A credencial `github-readonly` permite consultar o repositório; por ser somente de leitura, não publica status de commit no GitHub. Essa publicação não está configurada como requisito do job. Para o lançamento, o Jenkinsfile espera uma credencial Username/Password com ID `dockerhub-petclinic`; ela ainda depende da configuração da P5. Nenhum token ou senha deve ser armazenado no repositório.
 

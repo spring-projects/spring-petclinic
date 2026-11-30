@@ -8,7 +8,7 @@
   size: A4;
   margin: 2.3cm 1.8cm 2cm 1.9cm;
   @top-left { content: "Spring PetClinic (petclinic-cicd)\A Plano de Gerenciamento de Configuração"; white-space: pre; font: 8.5pt Arial, sans-serif; color: #333; vertical-align: bottom; padding-bottom: 6pt; }
-  @top-right { content: "Versão: 1.0\A Data: 29/11/2026"; white-space: pre; text-align: right; font: 8.5pt Arial, sans-serif; color: #333; vertical-align: bottom; padding-bottom: 6pt; }
+  @top-right { content: "Versão: 1.1\A Data: 29/11/2026"; white-space: pre; text-align: right; font: 8.5pt Arial, sans-serif; color: #333; vertical-align: bottom; padding-bottom: 6pt; }
   @bottom-left { content: "Confidencial"; font: 8.5pt Arial, sans-serif; color: #333; }
   @bottom-center { content: "PUC Minas, 2026"; font: 8.5pt Arial, sans-serif; color: #333; }
   @bottom-right { content: "Página " counter(page) " de " counter(pages); font: 8.5pt Arial, sans-serif; color: #333; }
@@ -85,7 +85,7 @@ p.lead { break-after: avoid; }
   <div class="title">
     <div class="p">Spring PetClinic (petclinic-cicd)</div>
     <div class="d">Plano de Gerenciamento de Configuração</div>
-    <div class="v">Versão 1.0</div>
+    <div class="v">Versão 1.1</div>
   </div>
   <div class="team">
     <table>
@@ -115,6 +115,7 @@ p.lead { break-after: avoid; }
   <tr><td>18/11/2026</td><td>0.3</td><td>Controle de mudanças, com evidências do pipeline bloqueando mudanças (PR #4).</td><td>Arthur Astolfi Cardoso (P3)</td></tr>
   <tr><td>25/11/2026</td><td>0.4</td><td>Relatório de status e auditorias (PR #5).</td><td>Arlindo Junior (P4)</td></tr>
   <tr><td>29/11/2026</td><td>1.0</td><td>Consolidação das seções no modelo RUP de Plano de Gerenciamento de Configuração; inclusão de matriz de responsabilidades, questões de infraestrutura, CCB, armazenamento e release, indicadores, marcos, treinamento e controle de fornecedores; atualização dos ICs já entregues (fecha NC-01); registro da NC-05; revisão de consistência com o repositório.</td><td>Vitor Costa Vianna (P1)</td></tr>
+  <tr><td>29/11/2026</td><td>1.1</td><td>Integração da entrega P5: Dockerfile, deploy local versionado, validação de saúde, rollback, marcos e cronograma de release.</td><td>Gabriel N. V. Resende (P5)</td></tr>
 </tbody>
 </table>
 
@@ -287,7 +288,7 @@ p.lead { break-after: avoid; }
   <tr><td>Slides da apresentação</td><td></td><td></td><td></td><td>R</td><td></td><td>3.1.1</td></tr>
 </tbody>
 </table>
-<p><b>Interfaces entre papéis.</b> O P2 mantém o pipeline, mas não implementa os testes Selenium nem a imagem e o deploy da aplicação. O <code>Jenkinsfile</code> define os pontos de integração: <code>ci/acceptance.sh</code> para o aceite da P4 (entregue no PR #5) e <code>Dockerfile</code> e <code>ci/deploy.sh</code> para o lançamento da P5 (ainda não entregues). Quando um PR altera um IC de outro dono, o dono é marcado no PR (seção 3.2.1). As interfaces externas são o GitHub (código, PRs e proteção da <code>main</code>), o Docker Hub (imagens) e o professor da disciplina, que recebe as entregas (seção 3.3.1).</p>
+<p><b>Interfaces entre papéis.</b> O P2 mantém o pipeline, mas não implementa os testes Selenium nem a imagem e o deploy da aplicação. O <code>Jenkinsfile</code> define os pontos de integração: <code>ci/acceptance.sh</code> para o aceite da P4 e <code>Dockerfile</code> e <code>ci/deploy.sh</code> para o lançamento da P5, ambos versionados nesta entrega. A credencial Docker Hub é configurada pela P5 somente no cofre do Jenkins. Quando um PR altera um IC de outro dono, o dono é marcado no PR (seção 3.2.1). As interfaces externas são o GitHub (código, PRs e proteção da <code>main</code>), o Docker Hub (imagens) e o professor da disciplina, que recebe as entregas (seção 3.3.1).</p>
 
 <h2 id="s2-2">2.2 Ferramentas, Ambiente e Infraestrutura</h2>
 
@@ -319,13 +320,13 @@ p.lead { break-after: avoid; }
   <tr><td>Desenvolvimento</td><td>Máquina de cada integrante; aplicação em <code>http://localhost:8080</code> com H2 em memória</td><td><code>./mvnw spring-boot:run</code>; validação local com <code>./mvnw verify</code></td><td>branches de trabalho</td></tr>
   <tr><td>Integração (CI)</td><td>Jenkins local em Docker Compose (<code>http://localhost:8081</code>) e daemon Docker-in-Docker</td><td><code>docker compose -f docker-compose.jenkins.yml up -d --build</code> (seção 2.2.3)</td><td>BL-1</td></tr>
   <tr><td>Teste de aceitação</td><td>Containers temporários no daemon Docker-in-Docker: aplicação e Chrome (Selenium) numa rede Docker própria</td><td><code>ci/acceptance.sh</code>, que cria e remove os containers a cada build</td><td>BL-2</td></tr>
-  <tr><td>Produção</td><td>Container da imagem <code>&lt;usuario&gt;/petclinic-cicd:X.Y.Z</code> publicada no Docker Hub; o local de execução (servidor gratuito ou container Docker) é definido pela P5</td><td>estágio <i>Lançamento</i> e <code>ci/deploy.sh</code> (P5; pendente, ver seção 3.3.1)</td><td>BL-3</td></tr>
+  <tr><td>Produção</td><td>Container <code>petclinic-production</code>, criado no daemon Docker-in-Docker a partir de <code>&lt;usuario&gt;/petclinic-cicd:X.Y.Z</code>; acessível em <code>http://localhost:8082</code></td><td>estágio <i>Lançamento</i> e <code>ci/deploy.sh</code>, que valida uma candidata antes da troca</td><td>BL-3</td></tr>
 </tbody>
 </table>
 
 <h3 id="s2-2-3">2.2.3 Ambiente Jenkins</h3>
 <p>O ambiente sobe localmente com <code>docker compose -f docker-compose.jenkins.yml up -d --build</code> e é encerrado, preservando os dados, com <code>docker compose -f docker-compose.jenkins.yml down</code> (nunca <code>down -v</code>, que apaga os volumes). A interface fica em <code>http://localhost:8081</code> (container <code>petclinic-jenkins</code>); usuário, job e histórico ficam no volume <code>jenkins_home</code>.</p>
-<p>O Compose também inicia o container <code>petclinic-docker</code> (Docker-in-Docker, privilegiado), acessado pelo Jenkins em TLS pela rede interna, sem expor o daemon no host e sem montar o socket do host. Imagens e containers de build ficam no volume <code>docker_data</code>. Não foi configurado servidor público, domínio, proxy HTTPS ou acesso remoto ao Jenkins.</p>
+<p>O Compose também inicia o container <code>petclinic-docker</code> (Docker-in-Docker, privilegiado), acessado pelo Jenkins em TLS pela rede interna, sem expor o daemon no host e sem montar o socket do host. Imagens e containers de build ficam no volume <code>docker_data</code>. O deploy publica a porta 8080 do container interno na porta 8082 do host; após um lançamento saudável, a aplicação fica disponível em <code>http://localhost:8082</code>. Não foi configurado servidor público, domínio, proxy HTTPS ou acesso remoto ao Jenkins.</p>
 
 <h3 id="s2-2-4">2.2.4 Job e Gatilhos</h3>
 <p style="text-align:left">Foi criado o job Multibranch Pipeline <code>petclinic-cicd</code>, apontado para <code>https://github.com/VitorCostaVianna/petclinic-cicd</code> e com caminho do script <code>Jenkinsfile</code>. O repositório é público. Para evitar o limite baixo de consultas anônimas da API do GitHub durante a indexação, o Jenkins usa uma credencial de leitura chamada <code>github-readonly</code>. O token fica armazenado no cofre de credenciais do Jenkins e não é versionado.</p>
@@ -342,7 +343,7 @@ p.lead { break-after: avoid; }
   <tr><td>Testes de unidade</td><td>Testes de unidade + Cobertura</td><td>implementado</td></tr>
   <tr><td>Testes de integração</td><td>Testes de integração</td><td>implementado</td></tr>
   <tr><td>Teste de aceitação</td><td>Ao menos um teste de aceitação automatizado</td><td>Teste de aceitação (<code>OwnerRegistrationAT</code>, Selenium)</td><td>implementado (PR #5); build verde da <code>main</code> no Jenkins a registrar (NC-04)</td></tr>
-  <tr><td>Lançamento</td><td>Entrega do sistema aos usuários, em servidor gratuito ou container Docker</td><td>Lançamento (imagem no Docker Hub + <code>ci/deploy.sh</code>)</td><td>estágio definido; <code>Dockerfile</code> e <code>ci/deploy.sh</code> pendentes (P5)</td></tr>
+  <tr><td>Lançamento</td><td>Entrega do sistema aos usuários, em container Docker</td><td>Lançamento (imagem no Docker Hub + <code>ci/deploy.sh</code>)</td><td>implementado; depende da credencial <code>dockerhub-petclinic</code> e da primeira tag de release</td></tr>
 </tbody>
 </table>
 <p>O <code>Jenkinsfile</code> acessa as credenciais apenas durante as etapas que delas necessitam. A credencial <code>github-readonly</code> permite consultar o repositório; por ser somente de leitura, não publica status de commit no GitHub. Para o lançamento, o <code>Jenkinsfile</code> espera uma credencial Username/Password com ID <code>dockerhub-petclinic</code>, configurada pela P5. Nenhum token ou senha é armazenado no repositório.</p>
@@ -410,7 +411,7 @@ p.lead { break-after: avoid; }
   <tr><td>IC-08</td><td>Testes do upstream</td><td>Teste</td><td><code>src/test/**/*Tests.java</code>, <code>I18nPropertiesSyncTest.java</code> e a classe de apoio <code>EntityUtils</code></td><td><code>*Tests.java</code>; não alterar</td><td>Upstream</td></tr>
   <tr><td>IC-09</td><td>Pipeline Jenkins</td><td>Pipeline</td><td><code>Jenkinsfile</code></td><td>um arquivo na raiz</td><td>P2</td></tr>
   <tr><td>IC-10</td><td>Configuração do Jenkins</td><td>Infra</td><td><code>docker-compose.jenkins.yml</code>, <code>jenkins/Dockerfile</code>, <code>jenkins/plugins.txt</code></td><td>nomes fixos</td><td>P2</td></tr>
-  <tr><td>IC-11</td><td>Dockerfile da aplicação e script de deploy <i>(previsto)</i></td><td>Entrega</td><td><code>Dockerfile</code>, <code>ci/deploy.sh</code></td><td>arquivos na raiz e em <code>ci/</code></td><td>P5</td></tr>
+  <tr><td>IC-11</td><td>Dockerfile da aplicação e script de deploy</td><td>Entrega</td><td><code>Dockerfile</code>, <code>ci/deploy.sh</code></td><td>imagem versionada e container <code>petclinic-production</code></td><td>P5</td></tr>
   <tr><td>IC-12</td><td>Imagem Docker</td><td>Artefato de release</td><td>Docker Hub</td><td><code>&lt;usuario&gt;/petclinic-cicd:X.Y.Z</code></td><td>P5</td></tr>
   <tr><td>IC-13</td><td>Pacote executável (<code>.jar</code>)</td><td>Artefato de build</td><td>gerado em <code>target/</code> a cada build; deve ser arquivado como artefato do build no Jenkins (pendente, NC-02)</td><td><code>spring-petclinic-&lt;versão&gt;.jar</code></td><td>P2</td></tr>
   <tr><td>IC-14</td><td>Documentos do repositório</td><td>Documentação</td><td><code>README.md</code>, <code>CONTRIBUTING.md</code>, <code>.github/pull_request_template.md</code></td><td>nomes fixos</td><td>P1</td></tr>
@@ -446,10 +447,11 @@ p.lead { break-after: avoid; }
 ├── CHANGELOG.md                       histórico de mudanças (IC-19)
 ├── CONTRIBUTING.md, README.md          documentos do repositório (IC-14)
 ├── .editorconfig, .gitattributes      formatação e fim de linha (IC-18)
+├── .dockerignore, Dockerfile           imagem de release da aplicação (IC-11)
 ├── docker-compose.jenkins.yml         ambiente Jenkins + Docker-in-Docker (IC-10)
 ├── Jenkinsfile                        pipeline (IC-09)
 └── pom.xml                            build Maven (IC-03)</pre>
-<p>Quando a P5 integrar sua parte, entram na raiz o <code>Dockerfile</code> e em <code>ci/</code> o <code>deploy.sh</code> (IC-11).</p>
+<p>O diretório <code>ci/</code> também contém <code>deploy.sh</code> (IC-11), executado pelo estágio <i>Lançamento</i> para validar e publicar o container da imagem versionada.</p>
 
 <h4>Itens que não são ICs</h4>
 <ul>
@@ -714,7 +716,7 @@ p.lead { break-after: avoid; }
   <tr><td>2</td><td>Criar a tag candidata <code>vX.Y.Z-rc.N</code> (BL-2).</td><td>P1</td></tr>
   <tr><td>3</td><td>Abrir o PR de release: <code>pom.xml</code> de <code>X.Y.Z-SNAPSHOT</code> para <code>X.Y.Z</code> e seção da versão, com data, no <code>CHANGELOG.md</code>. O CCB pleno aprova no PR.</td><td>P1; grupo</td></tr>
   <tr><td>4</td><td>Fazer a auditoria física e criar a tag <code>vX.Y.Z</code> (BL-3) sobre o commit do PR de release.</td><td>P4 (auditoria); P1 (tag)</td></tr>
-  <tr><td>5</td><td>O build da tag executa o estágio <i>Lançamento</i>: <code>docker build</code> com o <code>Dockerfile</code>, <code>docker push</code> de <code>X.Y.Z</code> e <code>latest</code> e <code>ci/deploy.sh</code>.</td><td>Jenkins; P5</td></tr>
+  <tr><td>5</td><td>O build da tag executa o estágio <i>Lançamento</i>: <code>docker build</code> com o <code>Dockerfile</code>, <code>docker push</code> de <code>X.Y.Z</code> e <code>latest</code> e <code>ci/deploy.sh</code>. O script baixa a imagem publicada, valida uma candidata pelo health check <code>/actuator/health</code> por até 120 segundos e só então substitui o container <code>petclinic-production</code>.</td><td>Jenkins; P5</td></tr>
   <tr><td>6</td><td>Abrir um PR que volta o <code>pom.xml</code> para o próximo <code>-SNAPSHOT</code>.</td><td>P1</td></tr>
 </tbody>
 </table>
@@ -722,8 +724,8 @@ p.lead { break-after: avoid; }
 <p><b>Componentes de terceiros do release:</b> a release registra as versões dos componentes que não são do grupo: Java 17 (JRE da imagem base), Spring Boot 4.1.0 e as bibliotecas fixadas por ele, banco H2 em memória e as imagens de terceiros usadas no pipeline (seção 6). A lista completa, com versões, fica no SBOM CycloneDX embutido no <code>.jar</code> (seção 3.1.1).</p>
 <p><b>Destinatários:</b> o usuário final (a aplicação implantada pelo <code>ci/deploy.sh</code>) e o professor da disciplina (entrega do trabalho).</p>
 <p><b>Instruções de instalação:</b> com Docker, <code>docker run -p 8080:8080 &lt;usuario&gt;/petclinic-cicd:X.Y.Z</code> e acesso a <code>http://localhost:8080</code>. Sem Docker, com Java 17 ou superior: <code>./mvnw package</code> e <code>java -jar target/spring-petclinic-X.Y.Z.jar</code>.</p>
-<p><b>Rollback:</b> reimplantar a imagem da versão anterior (<code>ci/deploy.sh &lt;usuario&gt;/petclinic-cicd:&lt;versão-anterior&gt;</code>). A correção do código entra por PR de reversão (<code>git revert</code>) e sai numa nova versão PATCH.</p>
-<div class="note"><b>Situação em 29/11/2026.</b> O estágio <i>Lançamento</i> já está definido no <code>Jenkinsfile</code>, mas o <code>Dockerfile</code> da aplicação, o <code>ci/deploy.sh</code> e a credencial <code>dockerhub-petclinic</code> (IC-11 e IC-12, da P5) ainda não foram integrados à <code>main</code>. Por isso, nenhuma tag <code>vX.Y.Z</code> foi criada e nenhuma imagem foi publicada até esta versão do Plano. O teste de aceitação usa um Dockerfile provisório (<code>ci/acceptance.Dockerfile</code>), que será substituído pelo da P5.</div>
+<p><b>Rollback:</b> para um retorno deliberado, reimplantar a imagem da baseline saudável anterior (<code>ci/deploy.sh &lt;usuario&gt;/petclinic-cicd:&lt;versão-anterior&gt;</code>). O script também restaura automaticamente a imagem que estava em execução se a nova versão falhar depois da troca. Nenhuma tag Git é movida, apagada ou sobrescrita; a correção do código entra por PR de reversão (<code>git revert</code>) e sai numa nova versão PATCH.</p>
+<div class="note"><b>Situação em 29/11/2026.</b> O <code>Dockerfile</code> da aplicação e o <code>ci/deploy.sh</code> estão versionados nesta entrega. A imagem foi validada localmente com health check saudável e o script foi validado contra um registry local temporário. Antes do primeiro lançamento, a P5 configura no cofre do Jenkins a credencial Username/Password <code>dockerhub-petclinic</code>, com usuário Docker Hub e access token de escrita. Nenhuma tag <code>vX.Y.Z</code> foi criada e nenhuma imagem foi publicada até esta versão do Plano.</div>
 
 <h3 id="s3-3-2">3.3.2 Relatórios e Auditorias</h3>
 <p>Esta seção define como o grupo registra e informa o estado dos ICs (relatório de status, ou <i>contabilização da configuração</i>) e como verifica se as baselines estão íntegras (auditorias). O relatório responde "em que estado está cada IC e o que mudou". A auditoria responde "a baseline faz o que deveria e corresponde ao que está versionado".</p>
@@ -814,8 +816,8 @@ p.lead { break-after: avoid; }
   <caption>Situação dos ICs e das baselines</caption>
   <thead><tr><th style="width:3.4cm">Situação</th><th>Itens</th></tr></thead>
   <tbody>
-  <tr><td>ICs entregues na <code>main</code></td><td>IC-01 a IC-10, IC-14 a IC-16, IC-18 a IC-20</td></tr>
-  <tr><td>ICs em andamento ou pendentes</td><td>IC-17 (slides, P4); IC-11 e IC-12 (Dockerfile, deploy e imagem, P5); IC-13 parcial (NC-02)</td></tr>
+  <tr><td>ICs entregues nesta versão do Plano</td><td>IC-01 a IC-11, IC-14 a IC-16, IC-18 a IC-20</td></tr>
+  <tr><td>ICs em andamento ou pendentes</td><td>IC-12 (primeira imagem publicada no Docker Hub); IC-13 parcial (NC-02). Os slides (IC-17) são entregues separadamente pela P4.</td></tr>
   <tr><td>Testes</td><td>77 do upstream (<code>*Tests</code>), 34 de unidade da P3 (<code>*Test</code>), 12 de integração da P1 (<code>*IT</code>) e 2 de aceitação da P4 (<code>*AT</code>); cobertura de 90% de instruções, 87% de branches e 95% de linhas (Figura 10)</td></tr>
   <tr><td>Baselines</td><td>BL-0: commit <code>500158f</code>. BL-1 vigente: commit <code>968f9c4</code> (PR #5). BL-2 e BL-3 ainda não criadas: dependem do aceite verde na <code>main</code> (NC-04) e da parte da P5. A única tag existente, <code>1.5.x</code>, é herdada do upstream e não é baseline do grupo.</td></tr>
 </tbody>
@@ -833,7 +835,7 @@ p.lead { break-after: avoid; }
   <tr><td>18/11/2026</td><td>Testes de unidade, portão de cobertura e controle de mudanças (PRs #3 e #4, P3)</td><td>BL-1</td><td>atingido</td></tr>
   <tr><td>25/11/2026</td><td>Teste de aceitação Selenium no pipeline e relatório de status e auditorias (PR #5, P4)</td><td>BL-1</td><td>atingido</td></tr>
   <tr><td>29/11/2026</td><td>Plano de GC consolidado no modelo RUP (versão 1.0 deste documento)</td><td>—</td><td>atingido</td></tr>
-  <tr><td>previsto</td><td><code>Dockerfile</code>, script de implantação <code>ci/deploy.sh</code> e credencial do Docker Hub integrados (P5)</td><td>BL-1</td><td>pendente</td></tr>
+  <tr><td>29/11/2026</td><td>Entrega P5: <code>Dockerfile</code>, script de implantação <code>ci/deploy.sh</code>, rollback e atualização do Plano (versão 1.1)</td><td>BL-1</td><td>atingido nesta versão do Plano; aguarda integração na <code>main</code></td></tr>
   <tr><td>previsto</td><td>Pipeline da <code>main</code> verde até o aceite; auditoria funcional</td><td>BL-2 (<code>v1.0.0-rc.1</code>)</td><td>pendente</td></tr>
   <tr><td>previsto</td><td>Primeira release: imagem <code>1.0.0</code> no Docker Hub e deploy; auditoria física</td><td>BL-3 (<code>v1.0.0</code>)</td><td>pendente</td></tr>
   <tr><td>entrega da disciplina</td><td>Entrega final: este Plano em PDF, <code>.zip</code> do repositório, script de implantação e slides</td><td>BL-D</td><td>pendente</td></tr>
