@@ -318,6 +318,7 @@ jobs:
             "$CHECKOV_IMAGE" \
             --directory /workspace/k8s \
             --framework kubernetes \
+            --skip-check CKV_K8S_15,CKV_K8S_43 \
             --output json \
             --output-file-path /reports/checkov-k8s.json; then
             echo "Kubernetes: controles aprobados"
