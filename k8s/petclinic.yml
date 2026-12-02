@@ -1,3 +1,4 @@
+
 ---
 apiVersion: v1
 kind: Service
@@ -28,9 +29,36 @@ spec:
       labels:
         app: petclinic
     spec:
+      automountServiceAccountToken: false
+
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 10001
+        runAsGroup: 10001
+        seccompProfile:
+          type: RuntimeDefault
+
       containers:
         - name: workload
           image: dsyer/petclinic
+
+          securityContext:
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            runAsNonRoot: true
+            runAsUser: 10001
+            capabilities:
+              drop:
+                - ALL
+
+          resources:
+            requests:
+              cpu: "100m"
+              memory: "256Mi"
+            limits:
+              cpu: "500m"
+              memory: "768Mi"
+
           env:
             - name: SPRING_PROFILES_ACTIVE
               value: postgres
@@ -41,24 +69,34 @@ spec:
                 {
                   "management.endpoint.health.probes.add-additional-paths": true
                 }
+
           ports:
             - name: http
               containerPort: 8080
+
           livenessProbe:
             httpGet:
               path: /livez
               port: http
+
           readinessProbe:
             httpGet:
               path: /readyz
               port: http
+
           volumeMounts:
-            - mountPath: /bindings/secret
-              name: binding
+            - name: binding
+              mountPath: /bindings/secret
               readOnly: true
+            - name: tmp
+              mountPath: /tmp
+
       volumes:
         - name: binding
           projected:
             sources:
               - secret:
                   name: demo-db
+
+        - name: tmp
+          emptyDir: {}
