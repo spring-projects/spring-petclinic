@@ -1,23 +1,9 @@
 ---
 apiVersion: v1
-kind: Secret
-metadata:
-  name: demo-db
-type: servicebinding.io/postgresql
-stringData:
-  type: "postgresql"
-  provider: "postgresql"
-  host: "demo-db"
-  port: "5432"
-  database: "petclinic"
-  username: "user"
-  password: "pass"
-
----
-apiVersion: v1
 kind: Service
 metadata:
   name: demo-db
+  namespace: petclinic
 spec:
   ports:
     - port: 5432
@@ -29,6 +15,7 @@ apiVersion: apps/v1
 kind: Deployment
 metadata:
   name: demo-db
+  namespace: petclinic
   labels:
     app: demo-db
 spec:
@@ -40,25 +27,43 @@ spec:
       labels:
         app: demo-db
     spec:
+      automountServiceAccountToken: false
+
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 10001
+        runAsGroup: 10001
+        fsGroup: 10001
+        seccompProfile:
+          type: RuntimeDefault
+
       containers:
-        - image: postgres:18.4
+        - image: postgres@sha256:a02db8cac496f15b094798a38254f14d6e00741f709360e5e00bb6668ea31636
           name: postgresql
+
+          securityContext:
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            runAsNonRoot: true
+            runAsUser: 10001
+            capabilities:
+              drop:
+                - ALL
+
+          resources:
+            requests:
+              cpu: "100m"
+              memory: "256Mi"
+            limits:
+              cpu: "500m"
+              memory: "768Mi"
           env:
-            - name: POSTGRES_USER
-              valueFrom:
-                secretKeyRef:
-                  name: demo-db
-                  key: username
-            - name: POSTGRES_PASSWORD
-              valueFrom:
-                secretKeyRef:
-                  name: demo-db
-                  key: password
-            - name: POSTGRES_DB
-              valueFrom:
-                secretKeyRef:
-                  name: demo-db
-                  key: database
+            - name: POSTGRES_USER_FILE
+              value: /run/secrets/postgres/username
+            - name: POSTGRES_PASSWORD_FILE
+              value: /run/secrets/postgres/password
+            - name: POSTGRES_DB_FILE
+              value: /run/secrets/postgres/database
           ports:
             - containerPort: 5432
               name: postgresql
@@ -71,3 +76,34 @@ spec:
           startupProbe:
             tcpSocket:
               port: postgresql
+            periodSeconds: 10
+            timeoutSeconds: 2
+            failureThreshold: 18
+          volumeMounts:
+            - name: postgres-data
+              mountPath: /var/lib/postgresql
+            - name: postgres-run
+              mountPath: /var/run/postgresql
+            - name: postgres-tmp
+              mountPath: /tmp
+            - name: postgres-credentials
+              mountPath: /run/secrets/postgres
+              readOnly: true
+      volumes:
+        - name: postgres-data
+          emptyDir: {}
+        - name: postgres-run
+          emptyDir: {}
+        - name: postgres-tmp
+          emptyDir: {}
+        - name: postgres-credentials
+          secret:
+            secretName: demo-db
+            defaultMode: 288
+            items:
+              - key: username
+                path: username
+              - key: password
+                path: password
+              - key: database
+                path: database
