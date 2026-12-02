@@ -1,8 +1,10 @@
+
 ---
 apiVersion: v1
 kind: Service
 metadata:
   name: petclinic
+  namespace: petclinic
 spec:
   type: NodePort
   ports:
@@ -16,6 +18,7 @@ apiVersion: apps/v1
 kind: Deployment
 metadata:
   name: petclinic
+  namespace: petclinic
   labels:
     app: petclinic
 spec:
@@ -28,37 +31,102 @@ spec:
       labels:
         app: petclinic
     spec:
+      automountServiceAccountToken: false
+
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 10001
+        runAsGroup: 10001
+        seccompProfile:
+          type: RuntimeDefault
+
       containers:
         - name: workload
-          image: dsyer/petclinic
+          image: petclinic:local
+          imagePullPolicy: Never
+
+          securityContext:
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            runAsNonRoot: true
+            runAsUser: 10001
+            capabilities:
+              drop:
+                - ALL
+
+          resources:
+            requests:
+              cpu: "100m"
+              memory: "256Mi"
+            limits:
+              cpu: "500m"
+              memory: "768Mi"
+
           env:
             - name: SPRING_PROFILES_ACTIVE
               value: postgres
+
+            - name: POSTGRES_URL
+              value: jdbc:postgresql://demo-db:5432/petclinic
+
+            - name: SPRING_CONFIG_IMPORT
+              value: optional:configtree:/bindings/secret/
+
             - name: SERVICE_BINDING_ROOT
               value: /bindings
+
             - name: SPRING_APPLICATION_JSON
               value: |
                 {
                   "management.endpoint.health.probes.add-additional-paths": true
                 }
+
           ports:
             - name: http
               containerPort: 8080
+
+          startupProbe:
+            httpGet:
+              path: /livez
+              port: http
+            periodSeconds: 10
+            timeoutSeconds: 3
+            failureThreshold: 30
+
           livenessProbe:
             httpGet:
               path: /livez
               port: http
+            periodSeconds: 10
+            timeoutSeconds: 3
+            failureThreshold: 3
+
           readinessProbe:
             httpGet:
               path: /readyz
               port: http
+            periodSeconds: 10
+            timeoutSeconds: 3
+            failureThreshold: 3
+
           volumeMounts:
-            - mountPath: /bindings/secret
-              name: binding
+            - name: binding
+              mountPath: /bindings/secret
               readOnly: true
+            - name: tmp
+              mountPath: /tmp
+
       volumes:
         - name: binding
           projected:
             sources:
               - secret:
                   name: demo-db
+                  items:
+                    - key: username
+                      path: spring.datasource.username
+                    - key: password
+                      path: spring.datasource.password
+
+        - name: tmp
+          emptyDir: {}
