@@ -148,6 +148,19 @@
     </dependency>
   </dependencies>
 
+  <!-- OPS-7: "mvn deploy" jar'ı nereye yükleyecek? -->
+  <!-- id'ler ci/settings.xml'deki <server><id> ile AYNI olmalı (yoksa Nexus 401) -->
+  <distributionManagement>
+    <repository>
+      <id>nexus-releases</id>
+      <url>http://nexus:8081/repository/maven-releases/</url>
+    </repository>
+    <snapshotRepository>
+      <id>nexus-snapshots</id>
+      <url>http://nexus:8081/repository/maven-snapshots/</url>
+    </snapshotRepository>
+  </distributionManagement>
+
   <build>
     <plugins>
       <plugin>

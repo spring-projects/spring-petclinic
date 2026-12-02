@@ -1,0 +1,23 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!--
+  OPS-7: CI'da Maven'ın kullandığı ayar dosyası.
+  İçinde ŞİFRE YOK. Kullanıcı adı ve şifre, Jenkins'in withCredentials
+  bloğunun oluşturduğu ortam değişkenlerinden (NX_USER / NX_PASS) okunur.
+  Kullanım: ./mvnw deploy -s ci/settings.xml
+-->
+<!-- Şema (xmlns) satırları bilerek yok: petclinic'in "nohttp" kuralı http:// adreslerini yasaklıyor -->
+<settings>
+  <servers>
+    <!-- id, pom.xml'deki <distributionManagement> içindeki id ile aynı -->
+    <server>
+      <id>nexus-releases</id>
+      <username>${env.NX_USER}</username>
+      <password>${env.NX_PASS}</password>
+    </server>
+    <server>
+      <id>nexus-snapshots</id>
+      <username>${env.NX_USER}</username>
+      <password>${env.NX_PASS}</password>
+    </server>
+  </servers>
+</settings>
