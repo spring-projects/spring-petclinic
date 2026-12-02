@@ -60,18 +60,22 @@ public class PetClinicIntegrationTests {
 
 	@Test
 	void petFormLocalization() {
-		RestTemplate template = builder.baseUri("http://localhost:" + port).build();
-		ResponseEntity<String> result = template.exchange(RequestEntity.get("/owners/1/pets/new?lang=es").build(),
-				String.class);
+		RestClient restClient = RestClient.builder().baseUrl("http://localhost:" + port).build();
+		ResponseEntity<String> result = restClient.get()
+			.uri("/owners/1/pets/new?lang=es")
+			.retrieve()
+			.toEntity(String.class);
 		assertThat(result.getStatusCode()).isEqualTo(HttpStatus.OK);
 		assertThat(result.getBody()).contains("Nombre", "Fecha de nacimiento", "Tipo", "Agregar nueva mascota");
 	}
 
 	@Test
 	void visitFormLocalization() {
-		RestTemplate template = builder.baseUri("http://localhost:" + port).build();
-		ResponseEntity<String> result = template
-			.exchange(RequestEntity.get("/owners/1/pets/1/visits/new?lang=es").build(), String.class);
+		RestClient restClient = RestClient.builder().baseUrl("http://localhost:" + port).build();
+		ResponseEntity<String> result = restClient.get()
+			.uri("/owners/1/pets/1/visits/new?lang=es")
+			.retrieve()
+			.toEntity(String.class);
 		assertThat(result.getStatusCode()).isEqualTo(HttpStatus.OK);
 		assertThat(result.getBody()).contains("Fecha", "Descripción");
 	}
