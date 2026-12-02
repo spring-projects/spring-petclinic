@@ -282,3 +282,103 @@ jobs:
             ${{ runner.temp }}/zap/zap-baseline.md
           if-no-files-found: warn
           retention-days: 30
+  iac:
+    name: iac
+    needs: build
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+
+    steps:
+      - name: Descargar el repositorio
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Descargar imagen construida por build
+        uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4.3.0
+        with:
+          name: petclinic-image
+          path: ${{ runner.temp }}
+
+      - name: Preparar directorio de reportes
+        run: |
+          mkdir -p "$RUNNER_TEMP/iac"
+          chmod 777 "$RUNNER_TEMP/iac"
+
+      - name: Analizar infraestructura con Checkov
+        shell: bash
+        run: |
+          failed=0
+          CHECKOV_IMAGE="bridgecrew/checkov@sha256:3f1d4443b31f76a125764803a786f1370a0fe84627d531e8890b7b5d35f73511"
+
+          if docker run --rm \
+            -v "$GITHUB_WORKSPACE:/workspace:ro" \
+            -v "$RUNNER_TEMP/iac:/reports" \
+            "$CHECKOV_IMAGE" \
+            --directory /workspace/k8s \
+            --framework kubernetes \
+            --output json \
+            --output-file-path /reports/checkov-k8s.json; then
+            echo "Kubernetes: controles aprobados"
+          else
+            echo "::warning::Checkov detectó incumplimientos en Kubernetes."
+            failed=1
+          fi
+
+          if docker run --rm \
+            -v "$GITHUB_WORKSPACE:/workspace:ro" \
+            -v "$RUNNER_TEMP/iac:/reports" \
+            "$CHECKOV_IMAGE" \
+            --file /workspace/infra/Dockerfile \
+            --framework dockerfile \
+            --output json \
+            --output-file-path /reports/checkov-dockerfile.json; then
+            echo "Dockerfile: controles aprobados"
+          else
+            echo "::warning::Checkov detectó incumplimientos en Dockerfile."
+            failed=1
+          fi
+
+          if docker run --rm \
+            -v "$GITHUB_WORKSPACE:/workspace:ro" \
+            -v "$RUNNER_TEMP/iac:/reports" \
+            "$CHECKOV_IMAGE" \
+            --directory /workspace/.github/workflows \
+            --framework github_actions \
+            --output json \
+            --output-file-path /reports/checkov-actions.json; then
+            echo "GitHub Actions: controles aprobados"
+          else
+            echo "::warning::Checkov detectó incumplimientos en workflows."
+            failed=1
+          fi
+
+          exit "$failed"
+
+      - name: Analizar imagen con Trivy
+        if: ${{ !cancelled() }}
+        shell: bash
+        run: |
+          docker run --rm \
+            -v "$GITHUB_WORKSPACE:/workspace:ro" \
+            -v "$RUNNER_TEMP:/artifacts:ro" \
+            -v "$RUNNER_TEMP/iac:/reports" \
+            aquasec/trivy@sha256:6c905f47039ccead7e05e9c452b9a880e02d5a410d7eb6b70fa71fd9f7f54a36 \
+            image \
+            --input /artifacts/petclinic-image.tar \
+            --severity HIGH,CRITICAL \
+            --ignore-unfixed \
+            --vex /workspace/security/sbom/vex/petclinic-tomcat.openvex.json \
+            --exit-code 1 \
+            --format json \
+            --output /reports/trivy-image.json
+
+      - name: Publicar reportes de IaC
+        if: ${{ !cancelled() }}
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: iac-reports
+          path: ${{ runner.temp }}/iac/
+          if-no-files-found: error
+          retention-days: 30
