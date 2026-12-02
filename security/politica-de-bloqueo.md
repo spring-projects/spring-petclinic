@@ -7,7 +7,7 @@ El workflow [DevSecOps](../.github/workflows/devsecops.yml) se ejecuta en cada p
 1. `secretos`, `sast` y `sca` corren en paralelo.
 2. `build` depende de los tres: si uno falla, no se construye la imagen.
 3. `dast` depende de `build`.
-4. `iac` dependerá de `build` cuando se incorpore (ver más abajo).
+4. `iac` depende de `build` y ejecuta Checkov y Trivy.
 
 ## Qué bloquea y qué solo avisa
 
@@ -19,7 +19,7 @@ El workflow [DevSecOps](../.github/workflows/devsecops.yml) se ejecuta en cada p
 | `sca` (licencias) | `jq` sobre el SBOM | — | Toda la clasificación de licencias es informativa: las bibliotecas sin metadatos van a `needs_review`. | Artefacto `license-report` |
 | `build` | Docker | La imagen no se construye o se ejecuta como root. | — | Artefacto `petclinic-image` |
 | `dast` | ZAP baseline | Una regla marcada `FAIL` en [`.zap/rules.tsv`](../.zap/rules.tsv), o la aplicación no responde en `/actuator/health`. | Las reglas `WARN`: ZAP corre con `-I` y esos avisos no fallan el job. | Artefacto `zap-baseline` (HTML, JSON y Markdown) y resumen en la corrida |
-| `iac` (pendiente) | Checkov y Trivy | Propuesto: un check fallido de Checkov no exceptuado, o una vulnerabilidad `High` o `Critical` con corrección en la imagen según Trivy. | Propuesto: severidades menores y hallazgos sin corrección. | Propuesto: artefacto con ambos reportes |
+| `iac` | Checkov y Trivy | Checkov bloquea cualquier control fallido, excepto `CKV_K8S_15` y `CKV_K8S_43`, omitidos exclusivamente en el análisis de Kubernetes. Trivy bloquea vulnerabilidades `HIGH` o `CRITICAL` con corrección disponible en la imagen, considerando el VEX configurado. | Controles exceptuados de Checkov, vulnerabilidades de severidad menor y vulnerabilidades sin corrección disponible. | Artefacto `iac-reports` con reportes JSON de Checkov (Kubernetes, Dockerfile y GitHub Actions) y Trivy. |
 
 Un error de ejecución, por ejemplo un empaquetado fallido o una herramienta que no arranca, también deja el check en rojo. Antes de decidir cómo resolverlo se revisa el primer paso fallido del job.
 
@@ -42,6 +42,8 @@ Un error de ejecución, por ejemplo un empaquetado fallido o una herramienta que
 | Reglas `WARN` de ZAP: errores de `/oups` (10023, 90022) | `dast` | Ruta de demostración que falla a propósito. La respuesta es genérica, sin traza (amenaza T9). | Retirar la ruta en un despliegue productivo. |
 | Reglas `WARN` de ZAP que dependen del entorno (10011, 10035, 10054, 2, 3) | `dast` | El pipeline levanta la aplicación sin TLS y en una red privada de Docker. | Revisar en cada reporte. |
 | Hallazgos de las reglas del registro de Semgrep | `sast` | Se analizaron los cinco más relevantes: cuatro verdaderos positivos, que se corrigen o se asignan a IaC, y un falso positivo. | Analizar cada hallazgo nuevo en el registro de evidencias. |
+| Imagen local sin digest | `CKV_K8S_43` | PetClinic utiliza `petclinic:local`, construida y cargada directamente en Kind. La excepción aplica exclusivamente al entorno de laboratorio. | Sustituir por una imagen fijada mediante digest al utilizar un registro de contenedores. |
+| Política de descarga local | `CKV_K8S_15` | Se utiliza `imagePullPolicy: Never` para ejecutar la imagen previamente cargada en Kind, sin descargarla desde un registro. | Revisar al migrar a un entorno que utilice un registro de contenedores. |
 
 Una excepción nueva requiere un PR con su justificación y la aprobación de otro integrante.
 
@@ -58,7 +60,7 @@ La rama `main` está protegida en GitHub. Para verificarlo: `gh api repos/f-magd
 | Force push y borrado de la rama | Bloqueados |
 | Aplicación a administradores | No: un administrador puede fusionar sin cumplir las reglas |
 
-Cuando se incorpore `iac`, se agrega también como check obligatorio.
+El job `iac` está implementado y debe incorporarse a los checks obligatorios de la rama `main` cuando se complete su validación.
 
 ## Evidencia
 
