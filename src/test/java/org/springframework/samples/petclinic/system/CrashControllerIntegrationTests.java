@@ -19,7 +19,6 @@ package org.springframework.samples.petclinic.system;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.springframework.boot.test.context.SpringBootTest.WebEnvironment.RANDOM_PORT;
 
-import java.util.List;
 import java.util.Map;
 
 import org.junit.jupiter.api.Test;

@@ -37,7 +37,6 @@ import java.util.Locale;
  * @author Anuj Ashok Potdar
  */
 @Configuration(proxyBeanMethods = false)
-@SuppressWarnings("unused")
 public class WebConfiguration implements WebMvcConfigurer {
 
 	/**
