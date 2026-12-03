@@ -25,6 +25,7 @@ import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.test.context.SpringBootTest.WebEnvironment;
 import org.springframework.boot.test.web.server.LocalServerPort;
 import org.springframework.http.HttpStatus;
+import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
 import org.springframework.samples.petclinic.vet.VetRepository;
 import org.springframework.web.client.RestClient;
@@ -56,6 +57,19 @@ public class PetClinicIntegrationTests {
 		RestClient restClient = RestClient.builder().baseUrl("http://localhost:" + port).build();
 		ResponseEntity<String> result = restClient.get().uri("/owners?lastName=").retrieve().toEntity(String.class);
 		assertThat(result.getStatusCode()).isEqualTo(HttpStatus.OK);
+	}
+
+	@Test
+	void missingPetRendersNotFoundPage() {
+		RestClient restClient = RestClient.builder().baseUrl("http://localhost:" + port).build();
+		restClient.get()
+			.uri("/owners/1/pets/99999/edit?lang=en")
+			.accept(MediaType.TEXT_HTML)
+			.exchange((request, response) -> {
+				assertThat(response.getStatusCode()).isEqualTo(HttpStatus.NOT_FOUND);
+				assertThat(response.bodyTo(String.class)).contains("The requested page was not found.");
+				return null;
+			});
 	}
 
 	@Test

@@ -36,6 +36,8 @@ import org.springframework.dao.DataIntegrityViolationException;
 
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.BDDMockito.given;
+import static org.mockito.Mockito.never;
+import static org.mockito.Mockito.verify;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.model;
@@ -84,6 +86,34 @@ class PetControllerTests {
 		pet.setName("petty");
 		dog.setName("doggy");
 		given(this.owners.findById(TEST_OWNER_ID)).willReturn(Optional.of(owner));
+	}
+
+	@Test
+	void creationWithMissingOwnerReturnsNotFound() throws Exception {
+		int missingOwnerId = TEST_OWNER_ID + 1;
+		mockMvc.perform(get("/owners/{ownerId}/pets/new", missingOwnerId)).andExpect(status().isNotFound());
+		mockMvc.perform(post("/owners/{ownerId}/pets/new", missingOwnerId)).andExpect(status().isNotFound());
+		verify(this.owners, never()).saveAndFlush(any(Owner.class));
+	}
+
+	@Test
+	void updateWithMissingOwnerReturnsNotFound() throws Exception {
+		int missingOwnerId = TEST_OWNER_ID + 1;
+		mockMvc.perform(get("/owners/{ownerId}/pets/{petId}/edit", missingOwnerId, TEST_PET_ID))
+			.andExpect(status().isNotFound());
+		mockMvc.perform(post("/owners/{ownerId}/pets/{petId}/edit", missingOwnerId, TEST_PET_ID))
+			.andExpect(status().isNotFound());
+		verify(this.owners, never()).saveAndFlush(any(Owner.class));
+	}
+
+	@Test
+	void updateWithMissingPetReturnsNotFound() throws Exception {
+		int missingPetId = TEST_PET_ID + 2;
+		mockMvc.perform(get("/owners/{ownerId}/pets/{petId}/edit", TEST_OWNER_ID, missingPetId))
+			.andExpect(status().isNotFound());
+		mockMvc.perform(post("/owners/{ownerId}/pets/{petId}/edit", TEST_OWNER_ID, missingPetId))
+			.andExpect(status().isNotFound());
+		verify(this.owners, never()).saveAndFlush(any(Owner.class));
 	}
 
 	@Test
