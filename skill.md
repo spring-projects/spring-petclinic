@@ -1,0 +1,531 @@
+---
+name: java-spring-boot-modernization
+description: >
+  Incrementally modernize legacy Java and Spring Boot applications,
+  resolve migration issues, preserve existing behavior, validate
+  regressions, and maintain traceable Git milestones.
+version: 1.0.0
+last_updated: 2026-12-04
+---
+
+# Java and Spring Boot Modernization Skill
+
+## 1. Purpose
+
+Modernize legacy Java applications safely through incremental,
+test-driven and reproducible changes.
+
+This skill combines a reusable migration procedure with practical
+experience collected from the Spring PetClinic modernization lab.
+
+## 2. Operating Principles
+
+- Establish a reproducible baseline before changing dependencies.
+- Separate framework upgrades from business logic changes.
+- Upgrade incrementally rather than changing everything at once.
+- Preserve existing API contracts and application behavior.
+- Prefer dependency versions managed by the Spring Boot BOM.
+- Do not disable quality gates to make a build pass.
+- Do not disable failing tests to hide regressions.
+- Diagnose the root cause before applying a correction.
+- Validate each milestone before committing and pushing.
+- Update this skill with every validated migration lesson.
+- Never claim a test passed without supporting evidence.
+- Never commit credentials, tokens or sensitive logs.
+- Never force-push without explicit authorization.
+
+## 3. Project Context
+
+Project: Spring PetClinic
+
+Upstream repository:
+https://github.com/spring-projects/spring-petclinic
+
+Personal repository:
+https://github.com/ThierryKassa/spring-petclinic
+
+Working branch:
+lab/spring-modernization
+
+Environment:
+- Windows
+- Git Bash
+- Visual Studio Code
+- Eclipse Temurin JDK
+- Maven Wrapper
+- Git and GitHub
+
+The Maven build is the validated build path for this lab.
+Gradle compatibility has not yet been validated.
+
+## 4. Migration Roadmap
+
+| Phase | Technology | Status |
+|---|---|---|
+| Baseline | Java 8 target / Spring Boot 2.7.3 | Validated |
+| Intermediate | Java 17 / Spring Boot 2.7.18 | Validated |
+| Jakarta migration | Java 17 / Spring Boot 3.0.13 | Validated |
+| Modern Java | Java 21 | Pending |
+| Framework security upgrade | Supported Spring Boot release | Pending |
+| Vulnerability remediation | Dependency and application security | Pending |
+| Performance optimization | Hibernate and JPA | Pending |
+| Regression coverage | Automated tests | Pending |
+| CI/CD modernization | GitHub Actions and AWS | Pending |
+
+Spring Boot 2.7.18 and 3.0.13 are educational migration
+milestones, not final production security targets.
+
+## 5. Phase 1 - Establish the Baseline
+
+### Objective
+
+Understand the existing application before modifying it.
+
+### Baseline configuration
+
+- Spring Boot: 2.7.3
+- Java compilation target: 8
+- Java runtime: 17.0.18
+- Hibernate: 5.6.10.Final
+- Tomcat: 9.0.65
+- Jackson: 2.13.3
+- HikariCP: 4.0.3
+- H2: 2.1.214
+
+### Commands
+
+```bash
+java -version
+javac -version
+./mvnw -version
+./mvnw clean verify
+./mvnw dependency:tree
+git status
+```
+
+### Baseline test results
+
+- Total tests: 41
+- Passed: 40
+- Failures: 0
+- Errors: 0
+- Skipped: 1
+- Build: SUCCESS
+
+CrashControllerTests was already disabled in the baseline.
+
+### Baseline JaCoCo coverage
+
+- Instructions: 901/929
+- Branches: 55/62
+- Lines: 234/243
+- Methods: 93/97
+- Classes: 20/20
+
+### Git checkpoint
+
+- Commit: 276880e
+- Tag: lab-baseline-v1
+
+## 6. Phase 2 - Maven Dependency Analysis
+
+### Objective
+
+Understand dependency resolution before upgrading libraries.
+
+### Commands
+
+```bash
+./mvnw dependency:tree
+./mvnw dependency:tree -Dverbose
+./mvnw dependency:tree -Dincludes=com.fasterxml.jackson.core
+./mvnw dependency:tree -Dincludes=org.hibernate
+./mvnw help:effective-pom
+./mvnw help:evaluate -Dexpression=hibernate.version -q -DforceStdout
+```
+
+### Key concepts
+
+- Parent POM
+- Bill of Materials (BOM)
+- Dependency management
+- Direct and transitive dependencies
+- Dependency scopes
+- Version mediation
+- Dependency exclusions
+- Effective POM
+
+### Observed baseline dependencies
+
+- Compile: 80 entries
+- Runtime: 6 entries
+- Test: 25 entries
+
+Test-scoped dependencies were not found in the inspected
+executable application archive.
+
+Dependency exclusions and targeted overrides must be validated
+with compilation and regression tests before production use.
+
+## 7. Phase 3 - Java 17 and Spring Boot 2.7.18
+
+### Changes
+
+- Upgrade Spring Boot from 2.7.3 to 2.7.18.
+- Change the Java compilation target from 8 to 17.
+- Update the project version to 2.7.18.
+
+### MIG-001 - MySQL Connector coordinates
+
+Symptom:
+Maven reported a missing dependency version.
+
+Old coordinates:
+mysql:mysql-connector-java
+
+New coordinates:
+com.mysql:mysql-connector-j
+
+Keep runtime scope and rely on Spring Boot dependency management.
+
+### MIG-002 - Checkstyle log file violation
+
+Symptom:
+The NoHttp Checkstyle rule detected an HTTP URL inside a
+build log stored in the project root.
+
+Cause:
+Build output was redirected to a file inside the repository.
+
+Correction:
+Store diagnostic logs outside the repository.
+
+```bash
+mkdir -p "$HOME/mythos-logs"
+./mvnw clean verify > "$HOME/mythos-logs/build.log" 2>&1
+```
+
+### Validation
+
+- Java bytecode major version: 61 (Java 17)
+- Total tests: 41
+- Passed: 40
+- Failures: 0
+- Errors: 0
+- Skipped: 1
+- Build: SUCCESS
+
+### Git checkpoint
+
+- Commit: 6b35a52
+- Tag: lab-boot2-java17
+- Personal remote tracking branch observed.
+
+## 8. Phase 4 - Spring Boot 3 and Jakarta Migration
+
+### Objective
+
+Migrate from Spring Boot 2.7.18 to Spring Boot 3.0.13
+while retaining Java 17 and existing application behavior.
+
+### Step 1 - Update the parent POM
+
+Update the Spring Boot parent and project versions to 3.0.13.
+
+Keep java.version set to 17.
+
+### MIG-003 - Jakarta namespace incompatibility
+
+Symptoms:
+
+- package javax.persistence does not exist
+- package javax.validation does not exist
+- package javax.xml.bind.annotation does not exist
+
+Root cause:
+
+Spring Boot 3 uses Spring Framework 6 and Jakarta EE APIs.
+
+Required namespace mappings:
+
+| Old namespace | New namespace |
+|---|---|
+| javax.persistence | jakarta.persistence |
+| javax.validation | jakarta.validation |
+| javax.xml.bind | jakarta.xml.bind |
+
+Do not replace every javax namespace indiscriminately.
+
+Preserve namespaces such as:
+
+- javax.cache
+- javax.sql
+- javax.crypto
+- javax.net
+
+Inspect affected files:
+
+```bash
+git grep -n 'import javax\.' -- src/main/java src/test/java
+```
+
+Apply targeted replacements only to affected Java files:
+
+```bash
+git grep -l -z -E 'javax\.(persistence|validation|xml\.bind)\.' \
+  -- src/main/java src/test/java |
+  xargs -0 -r sed -i \
+    -e 's/\bjavax\.persistence\./jakarta.persistence./g' \
+    -e 's/\bjavax\.validation\./jakarta.validation./g' \
+    -e 's/\bjavax\.xml\.bind\./jakarta.xml.bind./g'
+```
+
+Review the remaining javax imports.
+
+The JCache import in CacheConfiguration must remain unchanged.
+
+### MIG-004 - Spring JavaFormat violations
+
+Symptom:
+
+spring-javaformat-maven-plugin:0.0.31:validate failed.
+
+Probable cause:
+
+Bulk text replacement changed source formatting and
+Windows line endings.
+
+Correction:
+
+```bash
+./mvnw spring-javaformat:apply
+```
+
+Result:
+
+Formatting validation passed and compilation proceeded.
+
+Lesson:
+
+Use the project's official formatter rather than disabling
+formatting validation.
+
+### MIG-005 - Missing Jakarta XML Binding dependencies
+
+Symptoms:
+
+- package jakarta.xml.bind.annotation does not exist
+- cannot find symbol: XmlElement
+- cannot find symbol: XmlRootElement
+
+Affected classes:
+
+- Vet.java
+- Vets.java
+
+Correction:
+
+Add the following dependencies to the existing POM.
+
+```xml
+<dependency>
+  <groupId>jakarta.xml.bind</groupId>
+  <artifactId>jakarta.xml.bind-api</artifactId>
+</dependency>
+
+<dependency>
+  <groupId>org.glassfish.jaxb</groupId>
+  <artifactId>jaxb-runtime</artifactId>
+  <scope>runtime</scope>
+</dependency>
+```
+
+Use Spring Boot managed dependency versions.
+
+The API provides annotations and interfaces.
+The runtime provides the XML binding implementation.
+
+Validation:
+
+- Compilation succeeded.
+- All 40 active tests passed.
+- XML endpoint returned HTTP 200.
+- XML Content-Type was application/xml.
+- Six veterinarian records were serialized successfully.
+
+### MIG-006 - Git Commit ID Maven Plugin
+
+Symptom:
+
+Missing plugin version warning for the legacy coordinates.
+
+Old coordinates:
+
+pl.project13.maven:git-commit-id-plugin
+
+New coordinates:
+
+io.github.git-commit-id:git-commit-id-maven-plugin
+
+Correction:
+
+```xml
+<groupId>io.github.git-commit-id</groupId>
+<artifactId>git-commit-id-maven-plugin</artifactId>
+```
+
+Preserve the remaining plugin configuration.
+
+Observed result:
+
+- Resolved plugin version: 5.0.1
+- Plugin revision goal executed successfully.
+- Final Maven build succeeded.
+- All active tests passed.
+
+## 9. Spring Boot 3 Validation Results
+
+Validation date: 2026-12-04
+
+| Metric | Baseline | Spring Boot 3 |
+|---|---|---|
+| Total tests | 41 | 41 |
+| Passed | 40 | 40 |
+| Failures | 0 | 0 |
+| Errors | 0 | 0 |
+| Skipped | 1 | 1 |
+| Build | SUCCESS | SUCCESS |
+
+### HTTP smoke tests
+
+| Endpoint | Observed result |
+|---|---|
+| GET / | HTTP 200 |
+| GET /actuator/health | UP |
+| GET /vets.html | HTTP 200 |
+| GET /vets - JSON | Six veterinarian records |
+| GET /vets - XML | HTTP 200, application/xml |
+
+Manual browser-based CRUD regression tests have not yet
+been confirmed for Spring Boot 3.
+
+### Final code change summary
+
+Before adding this documentation:
+
+- Files changed: 15
+- Insertions: 67
+- Deletions: 54
+
+## 10. Reusable Validation Procedure
+
+```bash
+mkdir -p "$HOME/mythos-logs"
+
+./mvnw clean verify > "$HOME/mythos-logs/verify.log" 2>&1
+
+grep -E 'Tests run:|BUILD SUCCESS|BUILD FAILURE|^\[ERROR\]' \
+  "$HOME/mythos-logs/verify.log"
+
+git diff --check
+git diff --stat
+git status --short
+```
+
+Start the application:
+
+```bash
+./mvnw spring-boot:run
+```
+
+From another terminal:
+
+```bash
+curl -i http://localhost:8080/
+curl -i http://localhost:8080/actuator/health
+curl -i http://localhost:8080/vets.html
+curl -i -H "Accept: application/json" http://localhost:8080/vets
+curl -i -H "Accept: application/xml" http://localhost:8080/vets
+```
+
+Compare results against the previous validated milestone.
+
+## 11. Technical Debt Backlog
+
+| ID | Issue | Status |
+|---|---|---|
+| DEBT-001 | Unsupported framework versions | Open |
+| DEBT-002 | Legacy Java compilation target | Java 17 validated; Java 21 pending |
+| DEBT-003 | Excessive Actuator endpoint exposure | Open |
+| DEBT-004 | Dependency vulnerability analysis | Open |
+| DEBT-005 | Open Session in View | Open |
+| DEBT-006 | Hibernate N+1 query pattern | Observed; remediation pending |
+| DEBT-007 | Disabled CrashControllerTests | Open |
+| DEBT-008 | Regression coverage gaps | Open |
+| DEBT-009 | Snapshot and milestone repository configuration | Open |
+| DEBT-010 | H2 shutdown warning | Observed; investigation pending |
+
+The baseline veterinarian repository test showed one
+veterinarian query followed by six specialty queries.
+
+Investigate JOIN FETCH, EntityGraph and batch fetching.
+Measure SQL query counts before and after remediation.
+
+Do not claim performance improvements before measuring them.
+
+## 12. Git Workflow
+
+Use the personal remote for publishing lab changes.
+
+```bash
+git remote -v
+git diff --check
+git diff --stat
+git status
+```
+
+Review changes before staging and committing.
+
+Create annotated tags for validated migration milestones.
+
+Push only the intended branch and milestone tags.
+
+Do not push changes to the upstream Spring repository.
+
+## 13. Continuous Skill Maintenance
+
+After each validated correction, append:
+
+- Incident identifier
+- Symptoms
+- Root cause or explicitly labeled hypothesis
+- Affected files and dependencies
+- Exact correction
+- Validation commands
+- Actual test results
+- Remaining risks
+- Git checkpoint information
+
+Keep reusable instructions separate from project-specific evidence.
+
+## 14. References
+
+- Spring Boot 3 Migration Guide:
+  https://github.com/spring-projects/spring-boot/wiki/Spring-Boot-3.0-Migration-Guide
+- Spring PetClinic:
+  https://github.com/spring-projects/spring-petclinic
+- Maven documentation:
+  https://maven.apache.org/guides/
+- Jakarta EE:
+  https://jakarta.ee/
+
+## 15. Next Milestone
+
+Migrate to Java 21 using a compatible Spring Boot version.
+
+Select a supported framework release before treating the
+application as a production security modernization target.
+
+Validate build plugins, dependencies, bytecode, automated tests
+and runtime behavior before creating the next Git checkpoint.
+
