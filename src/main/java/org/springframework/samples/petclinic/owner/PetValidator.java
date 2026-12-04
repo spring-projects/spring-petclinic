@@ -18,6 +18,7 @@ package org.springframework.samples.petclinic.owner;
 import org.springframework.util.StringUtils;
 import org.springframework.validation.Errors;
 import org.springframework.validation.Validator;
+import java.time.LocalDate;
 
 /**
  * <code>Validator</code> for <code>Pet</code> forms.
@@ -55,6 +56,11 @@ public class PetValidator implements Validator {
 		// birth date validation
 		if (pet.getBirthDate() == null) {
 			errors.rejectValue("birthDate", REQUIRED, REQUIRED);
+		}
+
+		// birth date cannot be in the future
+		if (pet.getBirthDate() != null && pet.getBirthDate().isAfter(LocalDate.now())) {
+			errors.rejectValue("birthDate", "future", "Birth date cannot be in the future");
 		}
 	}
 
