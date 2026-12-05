@@ -4,7 +4,7 @@ description: >
   Incrementally modernize legacy Java and Spring Boot applications,
   resolve migration issues, preserve existing behavior, validate
   regressions, and maintain traceable Git milestones.
-version: 1.0.0
+version: 1.2.0
 last_updated: 2026-12-04
 ---
 
@@ -529,3 +529,142 @@ application as a production security modernization target.
 Validate build plugins, dependencies, bytecode, automated tests
 and runtime behavior before creating the next Git checkpoint.
 
+
+## 16. Phase 5 - Spring Boot 3.5.16 Migration
+
+### Objective
+
+Upgrade Spring Boot from 3.0.13 to 3.5.16 while
+retaining Java 17 to isolate framework compatibility issues.
+
+### MIG-007 - Spring Boot build-info failure
+
+Symptom:
+
+Failed to generate build-info.properties.
+Additional property 'java.source' is illegal as its value is null.
+
+Probable root cause:
+
+Legacy build-info configuration references compiler source
+and target properties that may no longer be defined by
+the newer Spring Boot parent POM.
+
+Applied correction:
+
+```xml
+<additionalProperties>
+  <java.source>${java.version}</java.source>
+  <java.target>${java.version}</java.target>
+</additionalProperties>
+```
+
+Preserve other existing build-info properties.
+
+### Validation results
+
+- Spring Boot: 3.5.16
+- Java target: 17
+- Total tests: 41
+- Passed: 40
+- Failures: 0
+- Errors: 0
+- Skipped: 1
+- Maven build: SUCCESS
+
+Runtime smoke tests remain to be validated.
+
+### Lessons learned
+
+- Maven plugin configuration can break during framework upgrades.
+- Inspect effective POM properties when values resolve to null.
+- Preserve build metadata instead of disabling the build-info goal.
+- Separate framework upgrades from JDK upgrades.
+- Passing existing tests does not prove absence of vulnerabilities.
+
+### Deferred investigations
+
+- Spring MVC request lifecycle and DispatcherServlet: Module 05.
+- Hibernate N+1 reproduction and remediation: Module 07.
+- Dependency vulnerability assessment: Module 04.
+
+
+## 17. Phase 6 - Java 21 Modernization
+
+### MIG-008 - Java 21 and JaCoCo compatibility
+
+Objective:
+
+Upgrade the application to Java 21 while retaining
+Spring Boot 3.5.16.
+
+Changes:
+
+- JDK: Eclipse Temurin 21.0.13.1 LTS
+- Java target: 17 -> 21
+- JaCoCo: 0.8.7 -> 0.8.13
+- Maven Wrapper: 3.8.2 (unchanged)
+- Spring Boot: 3.5.16 (unchanged)
+
+JaCoCo was upgraded proactively to support Java 21
+bytecode. No instrumentation failure was observed.
+
+### Build validation
+
+- Maven clean verify: SUCCESS
+- Total tests: 41
+- Passed: 40
+- Failures: 0
+- Errors: 0
+- Skipped: 1 (CrashControllerTests)
+- Bytecode major version: 65
+- JaCoCo HTML report: generated
+
+### Runtime smoke tests
+
+- GET / : HTTP 200
+- GET /actuator/health : UP
+- GET /vets.html : HTTP 200
+- GET /vets (JSON): 6 veterinarians returned
+- GET /vets (XML): 6 veterinarians returned
+
+### Remaining technical debt
+
+- Full manual CRUD regression testing
+- Dependency vulnerability assessment
+- Actuator endpoint exposure
+- Spring Security implementation
+- Hibernate N+1 reproduction and remediation
+- Disabled CrashControllerTests
+- Selection of a maintained Spring Boot release
+
+Passing functional tests does not establish that the
+application is secure or that database access is optimal.
+
+
+### Resolved architecture dependencies
+
+```text
+org.springframework.samples:spring-petclinic:jar:3.5.16
++- org.springframework.boot:spring-boot-starter-actuator:jar:3.5.16:compile
+|  \- org.springframework.boot:spring-boot-actuator-autoconfigure:jar:3.5.16:compile
+|     \- com.fasterxml.jackson.core:jackson-databind:jar:2.21.4:compile
++- org.springframework.boot:spring-boot-starter-data-jpa:jar:3.5.16:compile
+|  +- org.springframework.boot:spring-boot-starter-jdbc:jar:3.5.16:compile
+|  |  \- com.zaxxer:HikariCP:jar:6.3.3:compile
+|  \- org.hibernate.orm:hibernate-core:jar:6.6.53.Final:compile
++- org.springframework.boot:spring-boot-starter-web:jar:3.5.16:compile
+|  +- org.springframework.boot:spring-boot-starter-tomcat:jar:3.5.16:compile
+|  |  \- org.apache.tomcat.embed:tomcat-embed-core:jar:10.1.55:compile
+|  \- org.springframework:spring-webmvc:jar:6.2.19:compile
++- org.springframework.boot:spring-boot-starter-test:jar:3.5.16:test
+|  \- org.springframework:spring-core:jar:6.2.19:compile
+\- com.h2database:h2:jar:2.3.232:runtime
+
+```
+]633;E;{   printf '\\n### Java 21 coverage results\\n\\n'\x3b   cat "$HOME/mythos-logs/coverage-java21.txt"\x3b } >> skill.md;a54acf82-ba4b-4812-b272-7ef7c51e1665]633;C
+### Java 21 coverage results
+
+Instruction coverage: 96.93%
+Branch coverage: 88.71%
+Line coverage: 96.30% (234/243)
