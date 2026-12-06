@@ -1,0 +1,64 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<suppressions xmlns="https://jeremylong.github.io/DependencyCheck/dependency-suppression.1.3.xsd">
+
+    <suppress until="2027-03-06Z">
+        <notes><![CDATA[
+            Ticket: MYTHOS-LAB-SEC-005
+            Reviewed: 2026-12-06
+            Classification: False positive
+
+            Angus Activation is incorrectly identified
+            as Angus Mail.
+
+            CVE-2025-7962 affects SMTP mail components,
+            not the Angus Activation library.
+
+            Reference:
+            https://github.com/advisories/GHSA-9342-92gg-6v29
+        ]]></notes>
+        <packageUrl>pkg:maven/org.eclipse.angus/angus-activation@2.0.3</packageUrl>
+        <cve>CVE-2025-7962</cve>
+    </suppress>
+
+    <suppress until="2027-03-06Z">
+        <notes><![CDATA[
+            Ticket: MYTHOS-LAB-SEC-009
+            Reviewed: 2026-12-06
+            Classification: False positive
+
+            Hibernate Validator is incorrectly matched
+            to the Nu HTML Checker CPE.
+
+            CVE-2025-15104 affects nu.validator:validator,
+            not Hibernate Validator.
+
+            Reference:
+            https://github.com/advisories/GHSA-fccg-7w3p-w66f
+        ]]></notes>
+        <packageUrl>pkg:maven/org.hibernate.validator/hibernate-validator@9.0.3.Final</packageUrl>
+        <cve>CVE-2025-15104</cve>
+    </suppress>
+
+    <suppress until="2027-03-06Z">
+        <notes><![CDATA[
+            Ticket: MYTHOS-LAB-SEC-010
+            Reviewed: 2026-12-06
+            Classification: False positive
+
+            Spring Boot DevTools is incorrectly matched
+            to Spring Tools IDE extensions.
+
+            CVE-2022-31691 affects Eclipse and VS Code
+            extensions, not the Maven DevTools library.
+
+            DevTools is also absent from the packaged
+            executable JAR.
+
+            Reference:
+            https://spring.io/security/cve-2022-31691/
+        ]]></notes>
+        <packageUrl>pkg:maven/org.springframework.boot/spring-boot-devtools@4.0.10</packageUrl>
+        <cve>CVE-2022-31691</cve>
+    </suppress>
+
+</suppressions>
