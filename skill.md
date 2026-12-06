@@ -4,7 +4,7 @@ description: >
   Incrementally modernize legacy Java and Spring Boot applications,
   resolve migration issues, preserve existing behavior, validate
   regressions, and maintain traceable Git milestones.
-version: 1.4.0
+version: 1.5.0
 last_updated: 2026-12-06
 ---
 
@@ -1101,4 +1101,140 @@ https://spring.io/security
 Investigate the three remaining security findings,
 including potential false positives and development-only
 dependencies.
+
+
+## 20. Phase 9 - False Positive Investigation and Security Gate
+
+Date: 2026-12-06
+
+### Objective
+
+Investigate remaining SCA findings before applying
+dependency upgrades or vulnerability suppressions.
+
+### Investigation methodology
+
+1. Extract vulnerability details from the JSON report.
+2. Identify the exact Maven artifact and version.
+3. Compare PURL and CPE identifiers.
+4. Review affected software and vendor advisories.
+5. Identify direct and transitive dependency paths.
+6. Verify Maven scopes and production JAR contents.
+7. Classify the finding.
+8. Apply targeted suppression only when justified.
+9. Rescan and verify the resulting security report.
+
+### Validated false positives
+
+| Ticket | Component | CVE | Incorrect product match |
+|---|---|---|---|
+| SEC-005 | angus-activation:2.0.3 | CVE-2025-7962 | Angus Mail |
+| SEC-009 | hibernate-validator:9.0.3.Final | CVE-2025-15104 | Nu HTML Checker |
+| SEC-010 | spring-boot-devtools:4.0.10 | CVE-2022-31691 | Spring Tools IDE |
+
+### Dependency exposure
+
+| Component | Dependency type | Scope | Packaged |
+|---|---|---|---|
+| Angus Activation | Transitive | Runtime | Yes |
+| Hibernate Validator | Transitive | Compile | Yes |
+| Spring Boot DevTools | Direct optional | Compile | No |
+
+The absence of DevTools from the executable JAR
+does not independently establish a false positive.
+
+The decisive evidence is the mismatch between
+the Maven artifact and the affected product.
+
+### Suppression implementation
+
+File:
+
+    owasp-suppressions.xml
+
+Each suppression includes:
+
+- Security ticket reference.
+- Technical justification.
+- Exact package URL and version.
+- Specific CVE identifier.
+- Advisory reference.
+- Review date.
+- Expiration date: 2027-03-06.
+
+The three-month review period is a laboratory policy.
+
+Do not suppress an entire dependency or CVE globally
+when a narrower package-CVE rule is sufficient.
+
+### Security gate
+
+    ./mvnw org.owasp:dependency-check-maven:12.1.0:check \
+      -DossindexAnalyzerEnabled=false \
+      -DautoUpdate=false \
+      -DsuppressionFile=owasp-suppressions.xml \
+      -Dformat=ALL \
+      -DfailBuildOnCVSS=7
+
+Validation:
+
+- Scan exit code: 0
+- Analysis duration: 11 seconds
+- Build: SUCCESS
+- Security gate: PASS
+- Active findings: 0
+- Suppressed findings: 3
+
+### Final security comparison
+
+| Metric | Baseline | Tomcat | Boot 4 | Suppressions |
+|---|---:|---:|---:|---:|
+| Dependencies | 122 | 122 | 119 | 119 |
+| Affected components | 10 | 9 | 3 | 0 |
+| Active unique CVEs | 52 | 33 | 3 | 0 |
+
+### Evidence
+
+    ~/mythos-logs/security/baseline-before-remediation.json
+    ~/mythos-logs/security/after-tomcat-remediation.json
+    ~/mythos-logs/security/after-boot4-remediation.json
+    ~/mythos-logs/security/after-suppressions.json
+
+### Lessons learned
+
+- Scanner confidence does not guarantee correctness.
+- CPE identification can confuse unrelated products.
+- PURL identifies packages within their ecosystems.
+- CVSS severity alone does not establish applicability.
+- False positive suppression is not vulnerability remediation.
+- Suppression rules must be narrow and auditable.
+- Preserve original reports for security traceability.
+- Review suppression rules before their expiration.
+- Build success alone does not prove zero findings.
+
+### Limitations
+
+- OSS Index analyzer remains disabled.
+- NVD data was reused from the local cache.
+- Security gate has been executed manually.
+- Security gate enforcement in CI/CD remains pending.
+- CycloneDX SBOM generation remains pending.
+- Zero active SCA findings does not prove application security.
+
+### References
+
+https://github.com/advisories/GHSA-9342-92gg-6v29
+
+https://github.com/advisories/GHSA-fccg-7w3p-w66f
+
+https://spring.io/security/cve-2022-31691/
+
+https://jeremylong.github.io/DependencyCheck/general/suppression.html
+
+### Next milestone
+
+MYTHOS-LAB-005 - Spring Security.
+
+Implement authentication, authorization, endpoint
+protection and security regression tests.
 
