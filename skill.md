@@ -4,7 +4,7 @@ description: >
   Incrementally modernize legacy Java and Spring Boot applications,
   resolve migration issues, preserve existing behavior, validate
   regressions, and maintain traceable Git milestones.
-version: 1.3.0
+version: 1.4.0
 last_updated: 2026-12-06
 ---
 
@@ -852,4 +852,253 @@ associations separately to avoid double counting.
 
 Investigate Spring Framework vulnerabilities affecting
 spring-core and spring-web version 6.2.19.
+
+
+## 19. Phase 8 - Spring Boot 4 Security Modernization
+
+### Ticket: MYTHOS-LAB-SEC-002
+
+Date: 2026-12-06
+
+### Initial problem
+
+OWASP Dependency-Check reported 17 distinct CVEs
+associated with Spring Core and Spring Web 6.2.19.
+
+The project used Spring Boot 3.5.16 and Java 21.
+
+### Remediation decision
+
+The candidate Spring Framework 6.2.21 artifact
+could not be resolved from the configured Maven
+repositories.
+
+Availability verification:
+
+    ./mvnw dependency:get \
+      -Dartifact=org.springframework:spring-core:6.2.21 \
+      -Dtransitive=false
+
+Result: BUILD FAILURE.
+
+The laboratory selected an accessible Spring Boot
+4.0.10 release instead of requiring Enterprise access.
+
+In production, evaluate commercial support, internal
+repositories, compatibility risks and business constraints
+before selecting a major migration.
+
+### Migration isolation
+
+Source branch:
+
+    lab/spring-modernization
+
+Migration branch:
+
+    lab/spring-boot4-modernization
+
+Previous validated checkpoint:
+
+    aa1eb7b
+
+### Architecture evolution
+
+| Component | Before | After |
+|---|---|---|
+| Java | 21 | 21 |
+| Spring Boot | 3.5.16 | 4.0.10 |
+| Spring Framework | 6.2.19 | 7.0.11 |
+| Tomcat | 10.1.62 | 11.0.27 |
+| Hibernate | 6.6.53.Final | 7.2.25.Final |
+
+The previous Tomcat BOM override was removed to allow
+Spring Boot 4 to manage compatible dependency versions.
+
+### MIG-009 - Cache configuration migration
+
+Problem:
+
+    cannot find symbol: JCacheManagerCustomizer
+
+Old import:
+
+    org.springframework.boot.autoconfigure.cache.JCacheManagerCustomizer
+
+New import:
+
+    org.springframework.boot.cache.autoconfigure.JCacheManagerCustomizer
+
+Root cause:
+
+Spring Boot 4 modularization and package relocation.
+
+Resolution:
+
+Update the import without removing cache functionality.
+
+Validation:
+
+    ./mvnw clean compile
+
+Result: BUILD SUCCESS.
+
+### MIG-010 - Automated test migration
+
+Problem:
+
+Test compilation failed because several Spring Boot
+testing APIs were relocated or removed.
+
+Package migrations:
+
+| Class | New package |
+|---|---|
+| WebMvcTest | org.springframework.boot.webmvc.test.autoconfigure |
+| MockitoBean | org.springframework.test.context.bean.override.mockito |
+| DataJpaTest | org.springframework.boot.data.jpa.test.autoconfigure |
+| AutoConfigureTestDatabase | org.springframework.boot.jdbc.test.autoconfigure |
+| RestTemplateBuilder | org.springframework.boot.restclient |
+
+Replace @MockBean with @MockitoBean.
+
+Add the following Maven dependencies with test scope:
+
+- spring-boot-starter-webmvc-test
+- spring-boot-starter-data-jpa-test
+- spring-boot-starter-restclient
+
+Preserve the existing test assertions and business logic.
+
+### Automated regression validation
+
+    ./mvnw clean verify
+
+Results:
+
+- Tests counted: 41
+- Tests passed: 40
+- Failures: 0
+- Errors: 0
+- Skipped: 1 (existing CrashControllerTests)
+- Build: SUCCESS
+
+Technical changes before documentation:
+
+- Files modified: 9
+- Insertions: 40
+- Deletions: 22
+
+### Runtime smoke tests
+
+| Endpoint | Result |
+|---|---|
+| / | HTTP 200 |
+| /actuator/health | UP |
+| /vets.html | HTTP 200 |
+| /vets - JSON | Six veterinarian records |
+| /vets - XML | Six veterinarian records |
+
+The health response now includes liveness and readiness
+groups. Their operational probe behavior remains to be
+validated during the deployment phase.
+
+### JaCoCo regression comparison
+
+| Metric | Before | After |
+|---|---:|---:|
+| Instruction coverage | 96.93% | 96.93% |
+| Branch coverage | 88.71% | 88.71% |
+| Line coverage | 96.30% | 96.30% |
+
+No measured coverage degradation.
+
+### Security rescan
+
+    ./mvnw org.owasp:dependency-check-maven:12.1.0:check \
+      -DossindexAnalyzerEnabled=false \
+      -DautoUpdate=false \
+      -Dformat=ALL \
+      -DfailBuildOnCVSS=11
+
+Results:
+
+- Exit code: 0
+- Analysis duration: 9 seconds
+- Build: SUCCESS
+
+### Security evidence comparison
+
+| Metric | Initial | After Tomcat | After Boot 4 |
+|---|---:|---:|---:|
+| Dependencies | 122 | 122 | 119 |
+| Affected components | 10 | 9 | 3 |
+| Unique CVEs | 52 | 33 | 3 |
+| Component-CVE associations | 69 | 50 | 3 |
+| Spring Core/Web CVEs | 17 | 17 | 0 |
+
+Results of the Boot 4 migration:
+
+- Previously reported CVEs no longer detected: 31
+- Newly reported CVEs: 1
+- Remaining CVEs: 3
+- Original Spring Core/Web CVEs remaining: 0
+- Overall net reduction from baseline: 94.23%
+
+### Remaining security findings
+
+- angus-activation: 2.0.3
+- hibernate-validator: 9.0.3.Final
+- spring-boot-devtools: 4.0.10
+
+Newly reported CVE:
+
+    CVE-2022-31691
+
+Investigate advisory applicability, CPE accuracy,
+dependency scope and production artifact exposure
+before selecting further remediation.
+
+### Evidence preservation
+
+Reports are stored outside the Maven target directory:
+
+- ~/mythos-logs/security/baseline-before-remediation.json
+- ~/mythos-logs/security/after-tomcat-remediation.json
+- ~/mythos-logs/security/after-boot4-remediation.json
+
+### Limitations
+
+- OSS Index was disabled.
+- Automatic NVD updates were temporarily disabled.
+- The initial baseline scan had authentication errors.
+- CVSS-based build blocking was disabled.
+- Vendor advisory applicability requires validation.
+- The existing disabled test remains unresolved.
+- Full manual CRUD regression testing remains pending.
+- Absence of reported CVEs does not prove security.
+
+### Lessons learned
+
+- Prefer compatible parent framework upgrades when possible.
+- Evaluate targeted BOM overrides for urgent remediation.
+- Remove obsolete overrides during major framework upgrades.
+- Isolate major migrations in dedicated Git branches.
+- Separate main compilation from test compilation failures.
+- Preserve functional assertions and coverage baselines.
+- Validate runtime behavior after dependency modernization.
+- Compare security findings before and after migration.
+- Investigate new findings rather than blindly upgrading.
+
+### References
+
+https://github.com/spring-projects/spring-boot/wiki/Spring-Boot-4.0-Migration-Guide
+
+https://spring.io/security
+
+### Next milestone
+
+Investigate the three remaining security findings,
+including potential false positives and development-only
+dependencies.
 
