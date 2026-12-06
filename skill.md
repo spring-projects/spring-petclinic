@@ -4,8 +4,8 @@ description: >
   Incrementally modernize legacy Java and Spring Boot applications,
   resolve migration issues, preserve existing behavior, validate
   regressions, and maintain traceable Git milestones.
-version: 1.2.0
-last_updated: 2026-12-04
+version: 1.3.0
+last_updated: 2026-12-06
 ---
 
 # Java and Spring Boot Modernization Skill
@@ -668,3 +668,188 @@ org.springframework.samples:spring-petclinic:jar:3.5.16
 Instruction coverage: 96.93%
 Branch coverage: 88.71%
 Line coverage: 96.30% (234/243)
+
+## 18. Phase 7 - Vulnerability Assessment and Tomcat Remediation
+
+### Ticket: MYTHOS-LAB-SEC-001
+
+Date: 2026-12-06
+
+### Objective
+
+Identify and remediate vulnerable transitive dependencies
+without introducing functional regressions.
+
+### Security tooling
+
+- OWASP Dependency-Check Maven Plugin: 12.1.0
+- National Vulnerability Database (NVD)
+- Maven Dependency Tree
+- Python JSON report comparison
+- Java 21
+- Spring Boot 3.5.16
+
+### SEC-001 - Tomcat vulnerability remediation
+
+Initial dependency versions:
+
+- tomcat-embed-core: 10.1.55
+- tomcat-embed-websocket: 10.1.55
+- tomcat-embed-el: 10.1.55
+
+The initial SCA report identified 19 CVEs associated
+with Tomcat Core, including critical findings.
+
+### Dependency analysis
+
+Identify the dependency path:
+
+    ./mvnw dependency:tree "-Dincludes=org.apache.tomcat.embed:*"
+
+Simulate a targeted upgrade:
+
+    ./mvnw dependency:tree "-Dincludes=org.apache.tomcat.embed:*" -Dtomcat.version=10.1.62
+
+The simulation confirmed that the Spring Boot BOM property
+aligns all three Tomcat modules.
+
+### Remediation
+
+Add the following property to pom.xml:
+
+    <tomcat.version>10.1.62</tomcat.version>
+
+Prefer coordinated dependency upgrades over overriding
+individual Tomcat artifacts independently.
+
+Evaluate a Spring Boot upgrade as an alternative before
+introducing permanent BOM overrides in production.
+
+### Regression testing
+
+Execute:
+
+    ./mvnw clean verify
+
+Results:
+
+- Tests counted: 41
+- Tests passed: 40
+- Failures: 0
+- Errors: 0
+- Skipped: 1 (existing CrashControllerTests)
+- Build: SUCCESS
+
+### Scanner incident - OSS Index authentication
+
+Sonatype OSS Index returned HTTP 401 Unauthorized.
+
+The NVD API key does not authenticate requests to Sonatype.
+
+Inspect the Maven plugin configuration:
+
+    ./mvnw help:describe -Dplugin=org.owasp:dependency-check-maven:12.1.0 -Dgoal=check -Ddetail
+
+The correct case-sensitive property is:
+
+    -DossindexAnalyzerEnabled=false
+
+The property ossIndexAnalyzerEnabled is incorrect.
+
+### Successful security rescan
+
+    ./mvnw org.owasp:dependency-check-maven:12.1.0:check \
+      -DossindexAnalyzerEnabled=false \
+      -DautoUpdate=false \
+      -Dformat=ALL \
+      -DfailBuildOnCVSS=11
+
+Results:
+
+- Exit code: 0
+- Analysis duration: 6 seconds
+- Build: SUCCESS
+
+### Security remediation evidence
+
+| Metric | Before | After |
+|---|---:|---:|
+| Dependencies analyzed | 122 | 122 |
+| Affected components | 10 | 9 |
+| Unique CVEs | 52 | 33 |
+| Component-CVE associations | 69 | 50 |
+| Tomcat CVEs | 19 | 0 |
+| Newly reported CVEs | - | 0 |
+| Regression test failures | 0 | 0 |
+
+Overall unique CVE reduction: 36.54%.
+Reported Tomcat CVE reduction: 100%.
+
+The following Tomcat CVEs are no longer reported:
+
+- CVE-2026-50229
+- CVE-2026-53404
+- CVE-2026-53434
+- CVE-2026-55276
+- CVE-2026-55955
+- CVE-2026-55956
+- CVE-2026-59083
+- CVE-2026-59084
+- CVE-2026-65182
+- CVE-2026-65183
+- CVE-2026-65637
+- CVE-2026-65905
+- CVE-2026-65927
+- CVE-2026-66299
+- CVE-2026-66422
+- CVE-2026-68525
+- CVE-2026-68569
+- CVE-2026-68763
+- CVE-2026-73180
+
+### Evidence preservation
+
+Always preserve security reports outside the target
+directory before executing Maven clean.
+
+Local evidence:
+
+- ~/mythos-logs/security/baseline-before-remediation.json
+- ~/mythos-logs/security/after-tomcat-remediation.json
+- ~/mythos-logs/tomcat-remediation.log
+- ~/mythos-logs/security/tomcat-rescan-final.log
+
+Compare unique CVE identifiers and component-CVE
+associations separately to avoid double counting.
+
+### Limitations and security considerations
+
+- The initial scan generated reports but failed due to
+  Sonatype authentication errors.
+- The final scan temporarily disabled OSS Index.
+- Automatic NVD updates were temporarily disabled.
+- The scans therefore do not have identical configurations.
+- A CVSS threshold of 11 disables CVSS-based build blocking
+  and is suitable only for this investigation.
+- Scanner findings must be validated against vendor advisories.
+- Absence of reported CVEs does not prove absence of vulnerabilities.
+- Production security gates must use approved thresholds.
+- API keys must never be committed to source control.
+- Manual runtime smoke testing remains pending.
+
+### Lessons learned
+
+- Analyze transitive dependencies before changing versions.
+- Use BOM properties to preserve dependency alignment.
+- Simulate upgrades before modifying the project.
+- Preserve security evidence before cleaning build artifacts.
+- Distinguish scanner execution failures from vulnerability findings.
+- Verify case-sensitive Maven plugin properties.
+- Measure remediation effectiveness using repeatable comparisons.
+- Document scanner limitations and residual security risks.
+
+### Next milestone
+
+Investigate Spring Framework vulnerabilities affecting
+spring-core and spring-web version 6.2.19.
+
