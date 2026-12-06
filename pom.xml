@@ -26,6 +26,7 @@
     <jacoco.version>0.8.13</jacoco.version>
     <nohttp-checkstyle.version>0.0.10</nohttp-checkstyle.version>
     <spring-format.version>0.0.31</spring-format.version>
+    <tomcat.version>10.1.62</tomcat.version>
 
   </properties>
 
