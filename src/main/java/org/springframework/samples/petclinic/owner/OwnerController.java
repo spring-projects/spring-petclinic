@@ -15,6 +15,7 @@
  */
 package org.springframework.samples.petclinic.owner;
 
+import java.time.LocalDate;
 import java.util.List;
 import java.util.Objects;
 import java.util.Optional;
@@ -22,6 +23,7 @@ import java.util.Optional;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Pageable;
+import org.springframework.http.MediaType;
 import org.springframework.stereotype.Controller;
 import org.springframework.ui.Model;
 import org.springframework.validation.BindingResult;
@@ -32,6 +34,7 @@ import org.springframework.web.bind.annotation.ModelAttribute;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestParam;
+import org.springframework.web.bind.annotation.ResponseBody;
 import org.springframework.web.servlet.ModelAndView;
 
 import jakarta.validation.Valid;
@@ -183,6 +186,41 @@ class OwnerController {
 				"Owner not found with id: " + ownerId + ". Please ensure the ID is correct "));
 		mav.addObject(owner);
 		return mav;
+	}
+
+	@GetMapping(value = "/api/owners", produces = MediaType.APPLICATION_JSON_VALUE)
+	@ResponseBody
+	public List<OwnerDto> listOwnersJson() {
+		return this.owners.findAll().stream().map(OwnerDto::from).toList();
+	}
+
+	public record OwnerDto(Integer id, String firstName, String lastName, String address, String city, String telephone,
+			List<PetDto> pets) {
+
+		static OwnerDto from(Owner owner) {
+			List<PetDto> petDtos = owner.getPets().stream().map(PetDto::from).toList();
+			return new OwnerDto(owner.getId(), owner.getFirstName(), owner.getLastName(), owner.getAddress(),
+					owner.getCity(), owner.getTelephone(), petDtos);
+		}
+
+	}
+
+	public record PetDto(Integer id, String name, LocalDate birthDate, String type, List<VisitDto> visits) {
+
+		static PetDto from(Pet pet) {
+			String typeName = (pet.getType() != null) ? pet.getType().getName() : null;
+			List<VisitDto> visitDtos = pet.getVisits().stream().map(VisitDto::from).toList();
+			return new PetDto(pet.getId(), pet.getName(), pet.getBirthDate(), typeName, visitDtos);
+		}
+
+	}
+
+	public record VisitDto(Integer id, LocalDate date, String description) {
+
+		static VisitDto from(Visit visit) {
+			return new VisitDto(visit.getId(), visit.getDate(), visit.getDescription());
+		}
+
 	}
 
 }
