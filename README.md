@@ -55,6 +55,12 @@ docker images | grep petclinic
 docker run -p 8080:8080 docker.io/library/spring-petclinic:latest
 ```
 
+## Jenkins pipeline
+
+The root [Jenkinsfile](Jenkinsfile) can be used by a Jenkins Pipeline job configured to load its script from this repository. Run it on a Linux agent with a JDK 17 or newer and access to a Docker daemon. Configure build triggers in Jenkins for the branches or pull requests you want to build.
+
+The pipeline runs `clean verify`, records the JUnit results and the packaged JAR, then builds a `spring-petclinic:<build number>` image with the Spring Boot build plugin. The image stays in the configured Docker daemon; publishing it requires a registry and credentials to be configured separately.
+
 ## In case you find a bug/suggested improvement for Spring Petclinic
 
 Our issue tracker is available [here](https://github.com/spring-projects/spring-petclinic/issues).
