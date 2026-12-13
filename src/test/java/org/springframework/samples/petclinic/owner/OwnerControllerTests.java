@@ -23,6 +23,7 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.webmvc.test.autoconfigure.WebMvcTest;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageImpl;
+import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Pageable;
 import org.springframework.test.context.aot.DisabledInAotMode;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
@@ -34,6 +35,7 @@ import java.util.List;
 import java.util.Optional;
 
 import static org.hamcrest.Matchers.empty;
+import static org.hamcrest.Matchers.containsString;
 import static org.hamcrest.Matchers.greaterThan;
 import static org.hamcrest.Matchers.hasItem;
 import static org.hamcrest.Matchers.hasProperty;
@@ -176,6 +178,39 @@ class OwnerControllerTests {
 		Page<Owner> tasks = new PageImpl<>(List.of(george(), new Owner()));
 		when(this.owners.findByLastNameStartingWith(anyString(), any(Pageable.class))).thenReturn(tasks);
 		mockMvc.perform(get("/owners?page=1")).andExpect(status().isOk()).andExpect(view().name("owners/ownersList"));
+	}
+
+	@Test
+	void processFindFormPaginationKeepsLastName() throws Exception {
+		Owner sixth = george();
+		sixth.setId(6);
+		sixth.setFirstName("Sixth");
+		Page<Owner> firstPage = new PageImpl<>(List.of(george(), george(), george(), george(), george()),
+				PageRequest.of(0, 5), 6);
+		Page<Owner> secondPage = new PageImpl<>(List.of(sixth), PageRequest.of(1, 5), 6);
+		when(this.owners.findByLastNameStartingWith("Franklin", PageRequest.of(0, 5))).thenReturn(firstPage);
+		when(this.owners.findByLastNameStartingWith("Franklin", PageRequest.of(1, 5))).thenReturn(secondPage);
+
+		mockMvc.perform(get("/owners").param("lastName", " Franklin "))
+			.andExpect(status().isOk())
+			.andExpect(content().string(containsString("href=\"/owners?page=2&amp;lastName=Franklin\"")));
+
+		mockMvc.perform(get("/owners").param("page", "2").param("lastName", "Franklin"))
+			.andExpect(status().isOk())
+			.andExpect(content().string(containsString("Sixth Franklin")))
+			.andExpect(content().string(containsString("href=\"/owners?page=1&amp;lastName=Franklin\"")));
+	}
+
+	@Test
+	void processFindFormUnfilteredPaginationHasNoLastNameParameter() throws Exception {
+		Page<Owner> firstPage = new PageImpl<>(List.of(george(), george(), george(), george(), george()),
+				PageRequest.of(0, 5), 6);
+		when(this.owners.findByLastNameStartingWith("", PageRequest.of(0, 5))).thenReturn(firstPage);
+
+		mockMvc.perform(get("/owners"))
+			.andExpect(status().isOk())
+			.andExpect(content().string(containsString("href=\"/owners?page=2\"")))
+			.andExpect(content().string(not(containsString("lastName="))));
 	}
 
 	@Test
