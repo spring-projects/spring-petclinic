@@ -28,6 +28,10 @@ import org.springframework.test.context.aot.DisabledInAotMode;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.request.MockMvcRequestBuilders;
+import org.springframework.data.domain.PageRequest;
+import org.springframework.util.StringUtils;
+
+import static org.assertj.core.api.Assertions.assertThat;
 
 import java.time.LocalDate;
 import java.util.List;
@@ -176,6 +180,25 @@ class OwnerControllerTests {
 		Page<Owner> tasks = new PageImpl<>(List.of(george(), new Owner()));
 		when(this.owners.findByLastNameStartingWith(anyString(), any(Pageable.class))).thenReturn(tasks);
 		mockMvc.perform(get("/owners?page=1")).andExpect(status().isOk()).andExpect(view().name("owners/ownersList"));
+	}
+
+	@Test
+	void paginationLinksPreserveLastName() throws Exception {
+		Pageable page = PageRequest.of(1, 5);
+
+		given(this.owners.findByLastNameStartingWith("Franklin", page))
+			.willReturn(new PageImpl<>(List.of(george()), page, 11));
+
+		String html = mockMvc.perform(get("/owners").param("page", "2").param("lastName", "Franklin"))
+			.andExpect(status().isOk())
+			.andReturn()
+			.getResponse()
+			.getContentAsString();
+
+		// Each destination has a numbered link and two navigation arrows.
+		assertThat(StringUtils.countOccurrencesOf(html, "href=\"/owners?page=1&amp;lastName=Franklin\"")).isEqualTo(3);
+
+		assertThat(StringUtils.countOccurrencesOf(html, "href=\"/owners?page=3&amp;lastName=Franklin\"")).isEqualTo(3);
 	}
 
 	@Test
