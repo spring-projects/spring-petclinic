@@ -85,7 +85,7 @@ pipeline {
        		 --name ${EKS_CLUSTER_NAME}
 
        		 kubectl set image deployment/petclinic \
-       		 petclinic=${ACCOUNT_ID}.dkr.ecr.${AWS_REGION}.amazonaws.com/${ECR_REPOSITORY}:${BUILD_NUMBERR}
+       		 petclinic=${ACCOUNT_ID}.dkr.ecr.${AWS_REGION}.amazonaws.com/${ECR_REPOSITORY}:${BUILD_NUMBER}
 
        		 kubectl rollout status deployment/petclinic
        		 """
