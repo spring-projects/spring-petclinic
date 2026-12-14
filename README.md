@@ -70,15 +70,15 @@ Users
 
 ### Jenkins Pipeline Success
 
-<!-- ![Jenkins Pipeline](screenshots/jenkins-pipeline.png) -->
+![Jenkins Pipeline](screenshots/jenkins-pipeline.png)
 
 ### ECR Repository
 
-<!-- ![ECR Repository](screenshots/ecr-repository.png) -->
+![ECR Repository](screenshots/ecr-repository.png)
 
 ### Spring PetClinic Application
 
-<!-- ![PetClinic Application](screenshots/petclinic-app.png) -->
+![PetClinic Application](screenshots/petclinic-app.png)
 
 ## Learning Outcomes
 
