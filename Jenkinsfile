@@ -9,6 +9,8 @@ pipeline {
         ECR_REPOSITORY = 'petclinic'
         AWS_REGION     = 'us-west-2'
         IMAGE_TAG      = "${BUILD_NUMBER}"
+	EKS_CLUSTER_NAME = 'EKS-demo'
+        ACCOUNT_ID = '304318513506'
     }
 
     stages {
@@ -75,6 +77,20 @@ pipeline {
                 """
             }
         }
+	stage('Deploy to EKS') {
+   	 steps {
+       		 sh """
+       		 aws eks update-kubeconfig \
+       		 --region ${AWS_REGION} \
+       		 --name ${EKS_CLUSTER_NAME}
+
+       		 kubectl set image deployment/petclinic \
+       		 petclinic=${ACCOUNT_ID}.dkr.ecr.${AWS_REGION}.amazonaws.com/${ECR_REPOSITORY}:${BUILD_NUMBERR}
+
+       		 kubectl rollout status deployment/petclinic
+       		 """
+    		}
+	}
     }
 }
 

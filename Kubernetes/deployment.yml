@@ -67,12 +67,15 @@ spec:
       containers:
       - name: petclinic
 
-        image: 304318513506.dkr.ecr.us-west-2.amazonaws.com/petclinic:latest
+        image: 304318513506.dkr.ecr.us-west-2.amazonaws.com/petclinic:15
 
         ports:
         - containerPort: 8080
 
         env:
+        - name: SPRING_PROFILES_ACTIVE
+          value: postgres
+
         - name: POSTGRES_URL
           value: jdbc:postgresql://postgres:5432/petclinic
 
