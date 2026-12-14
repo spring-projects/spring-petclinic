@@ -67,7 +67,7 @@ spec:
       containers:
       - name: petclinic
 
-        image: 304318513506.dkr.ecr.us-west-2.amazonaws.com/petclinic:15
+        image: 304318513506.dkr.ecr.us-west-2.amazonaws.com/petclinic:27
 
         ports:
         - containerPort: 8080
