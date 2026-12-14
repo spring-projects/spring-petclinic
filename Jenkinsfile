@@ -78,18 +78,18 @@ pipeline {
             }
         }
 	stage('Deploy to EKS') {
-   	 steps {
-       		 sh """
-       		 aws eks update-kubeconfig \
-       		 --region ${AWS_REGION} \
-       		 --name ${EKS_CLUSTER_NAME}
-
-       		 kubectl set image deployment/petclinic \
-       		 petclinic=${ACCOUNT_ID}.dkr.ecr.${AWS_REGION}.amazonaws.com/${ECR_REPOSITORY}:${BUILD_NUMBER}
-
-       		 kubectl rollout status deployment/petclinic
-       		 """
-    		}
+ 		 steps {
+    			withCredentials([aws(credentialsId: 'aws-root',
+        		accessKeyVariable: 'AWS_ACCESS_KEY_ID',
+        		secretKeyVariable: 'AWS_SECRET_ACCESS_KEY')]) {
+     			 sh """
+      				aws sts get-caller-identity
+     				 aws eks update-kubeconfig --region ${AWS_REGION} --name ${EKS_CLUSTER_NAME}
+     				 kubectl set image deployment/petclinic petclinic=${ACCOUNT_ID}.dkr.ecr.${AWS_REGION}.amazonaws.com/${ECR_REPOSITORY}:${BUILD_NUMBER}
+     				 kubectl rollout status deployment/petclinic
+     			 """
+   		 }
+  		}
 	}
     }
 }
