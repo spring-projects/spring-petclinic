@@ -2,7 +2,7 @@
 
 ## Stack confirmada para a reescrita
 
-🟢 **Next.js em monorepo Nx** é a stack de destino informada pelo usuário (TARGET-STACK-01 em [decisões validadas](validated-decisions.md)). PostgreSQL permanece o banco escolhido. A topologia apps/libs, a divisão entre interface e servidor, a persistência e os contratos precisam de desenho próprio. Não há decisão de backend separado ou manutenção de Spring. As seções abaixo e os diagramas C4 existentes descrevem o legado; tarefas dependentes de Java/JPA/Thymeleaf precisam ser traduzidas antes da implementação.
+🟢 **React no frontend e Express no backend** são a stack de destino informada pelo usuário (TARGET-STACK-01 em [decisões validadas](validated-decisions.md)), substituindo a escolha anterior de Next.js em Nx. PostgreSQL permanece o banco escolhido. A organização do workspace, os contratos entre frontend e backend, a persistência e o desenho de deploy precisam de definição própria. Nx não foi reconfirmado. As seções abaixo e os diagramas C4 existentes descrevem o legado; tarefas dependentes de Java/JPA/Thymeleaf precisam ser traduzidas antes da implementação.
 
 
 ## Validação posterior do usuário

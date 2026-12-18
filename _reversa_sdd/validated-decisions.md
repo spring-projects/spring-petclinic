@@ -57,10 +57,10 @@ Então segue a ordem alfabética definida, distinguindo esse requisito do legado
 - 🟢 Permissão para remover campos desnecessários não identifica automaticamente quais campos podem ser retirados.
 - 🔴 Fallback de idioma, parâmetros completos de ordenação, imagem de implantação e respostas HTTP de falha permanecem refinamentos para o ciclo de evolução; não impedem concluir a extração com lacunas declaradas.
 
-## Decisão adicional de destino — TARGET-STACK-01
+## Decisão de destino atualizada — TARGET-STACK-01
 
-🟢 Confirmado pelo usuário na conversa: a reescrita usará **Next.js em um monorepo Nx**. O fork informado é https://github.com/guilhermeestrela/spring-petclinic (referência fornecida pelo usuário, sem verificação remota nesta atualização).
+🟢 Confirmado pelo usuário em 2026-12-18: a reescrita usará **React no frontend e Express no backend**. Esta decisão substitui a escolha anterior de Next.js em monorepo Nx. Nx não foi reconfirmado e permanece uma decisão de organização em aberto.
 
-Esta decisão complementa as 14 respostas anteriores. PostgreSQL, Kubernetes, preferência por Docker local e demais regras validadas continuam aplicáveis. A análise Java/Spring/Thymeleaf, os diagramas C4 e os contratos extraídos descrevem o legado; não constituem o desenho técnico da reescrita.
+PostgreSQL, Kubernetes como destino prioritário e Docker local como preferência condicional permanecem válidos. A análise Java/Spring/Thymeleaf, os diagramas C4 e os contratos extraídos descrevem o legado; não constituem o desenho técnico da reescrita.
 
-O planejamento de destino deverá definir a divisão de aplicações e bibliotecas Nx, responsabilidades de interface e servidor, persistência PostgreSQL, contratos, testes e pipeline de build/implantação. Versões, gerenciador de pacotes, ORM, uso de API separada e estratégia de renderização ainda não foram escolhidos. Next.js e Nx, isoladamente, não determinam essas escolhas. As tarefas ligadas a JPA, Thymeleaf, Maven/Gradle e Spring devem ser traduzidas para o destino antes da implementação, preservando regras e critérios funcionais aplicáveis.
+O planejamento de destino deverá definir versões, linguagem (JavaScript ou TypeScript), gerenciador de pacotes, organização de frontend e backend, contratos/API, acesso a PostgreSQL, estratégia de testes e pipeline de build/implantação. A estratégia de renderização React e o desenho de deploy dos processos frontend/backend também permanecem em aberto. As tarefas ligadas a JPA, Thymeleaf, Maven/Gradle e Spring devem ser traduzidas para o destino antes da implementação, preservando regras e critérios funcionais aplicáveis.

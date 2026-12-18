@@ -2,7 +2,7 @@
 
 ## Direção de implantação da reescrita
 
-🟢 O destino é **Next.js em monorepo Nx**, com PostgreSQL e Kubernetes; Docker local permanece preferência condicional. Ver [TARGET-STACK-01](validated-decisions.md). Build do workspace, empacotamento da aplicação, configuração de runtime, conexão PostgreSQL e probes deverão ser planejados para essa stack. Comandos Maven/Gradle, imagem Java e bindings Spring descritos abaixo são evidência do legado, não instruções de implantação da reescrita. Versões e pipeline do destino ainda não foram definidos.
+🟢 O destino usa **React no frontend e Express no backend**, com PostgreSQL e Kubernetes; Docker local permanece preferência condicional. Ver [TARGET-STACK-01](validated-decisions.md). A organização do workspace (Nx não foi reconfirmado), os processos de build e runtime do frontend/backend, a conexão PostgreSQL, probes e pipeline deverão ser planejados para essa stack. Comandos Maven/Gradle, imagem Java e bindings Spring descritos abaixo são evidência do legado, não instruções de implantação da reescrita. Versões e topologia de deploy ainda não foram definidos.
 
 
 ## Validação posterior do usuário

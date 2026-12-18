@@ -259,16 +259,16 @@
     },
     {
       "id": "TARGET-STACK-01",
-      "summary": "Reescrita em Next.js em monorepo Nx.",
+      "summary": "Reescrita com React no frontend e Express no backend.",
       "source": "user_conversation",
-      "interpretation": "Stack de destino confirmada; documentação Java/Spring permanece retrato do legado. Traduzir desenho técnico e tarefas antes da implementação.",
+      "interpretation": "React no frontend e Express no backend substituem a escolha anterior de Next.js em monorepo Nx. PostgreSQL e Kubernetes permanecem como decisões de destino; Nx não foi reconfirmado. Documentação Java/Spring permanece retrato do legado. Traduzir desenho técnico e tarefas antes da implementação.",
       "units": [
         "responsaveis",
         "veterinarios",
         "modelo",
         "sistema"
       ],
-      "remaining_technical_gaps": "Versões, organização apps/libs, responsabilidades de servidor, ORM, contratos, renderização e build/deploy ainda não definidos.",
+      "remaining_technical_gaps": "Versões, JavaScript ou TypeScript, gerenciador de pacotes, organização do workspace (Nx não reconfirmado), ORM, contratos/API, renderização e topologia/build/deploy ainda não definidos.",
       "confidence": "user_confirmed_decision_not_runtime_proof"
     }
   ],

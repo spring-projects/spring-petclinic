@@ -33,4 +33,4 @@
 
 ## Refinamento adicional — stack da reescrita
 
-🟢 TARGET-STACK-01: Next.js em monorepo Nx confirmado. 🔴 O desenho de destino deve definir versões, organização apps/libs, fronteiras de servidor, acesso PostgreSQL, contratos, testes e build/deploy Kubernetes. Não reutilizar automaticamente tarefas Java/Spring como plano de implementação. Esses refinamentos não reabrem a extração do legado.
+🟢 TARGET-STACK-01 atualizado em 2026-12-18: React no frontend e Express no backend. PostgreSQL e Kubernetes continuam como decisões de destino; Docker local segue preferência condicional. 🔴 Permanecem por definir versões, JavaScript ou TypeScript, organização do workspace (Nx não reconfirmado), contratos/API, acesso PostgreSQL, testes e desenho de build/deploy. Não reutilizar automaticamente tarefas Java/Spring como plano de implementação. Esses refinamentos não reabrem a extração do legado.
