@@ -26,6 +26,7 @@ import org.springframework.boot.test.context.SpringBootTest.WebEnvironment;
 import org.springframework.boot.test.web.server.LocalServerPort;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
+import org.springframework.samples.petclinic.owner.PetTypeRepository;
 import org.springframework.samples.petclinic.vet.VetRepository;
 import org.springframework.web.client.RestClient;
 
@@ -38,10 +39,18 @@ public class PetClinicIntegrationTests {
 	@Autowired
 	private VetRepository vets;
 
+	@Autowired
+	private PetTypeRepository petTypes;
+
 	@Test
 	void findAll() {
 		vets.findAll();
 		vets.findAll(); // served from cache
+	}
+
+	@Test
+	void petTypesAreCached() {
+		assertThat(petTypes.findPetTypes()).isSameAs(petTypes.findPetTypes());
 	}
 
 	@Test
