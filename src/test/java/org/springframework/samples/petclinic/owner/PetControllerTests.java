@@ -87,6 +87,12 @@ class PetControllerTests {
 	}
 
 	@Test
+	void testInitUpdateFormPetNotFound() throws Exception {
+		mockMvc.perform(get("/owners/{ownerId}/pets/{petId}/edit", TEST_OWNER_ID, 999))
+			.andExpect(status().isNotFound());
+	}
+
+	@Test
 	void initCreationForm() throws Exception {
 		mockMvc.perform(get("/owners/{ownerId}/pets/new", TEST_OWNER_ID))
 			.andExpect(status().isOk())

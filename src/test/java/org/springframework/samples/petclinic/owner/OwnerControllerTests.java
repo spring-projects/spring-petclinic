@@ -108,6 +108,12 @@ class OwnerControllerTests {
 	}
 
 	@Test
+	void testShowOwnerNotFound() throws Exception {
+		given(this.owners.findById(999)).willReturn(Optional.empty());
+		mockMvc.perform(get("/owners/{ownerId}", 999)).andExpect(status().isNotFound());
+	}
+
+	@Test
 	void initCreationForm() throws Exception {
 		mockMvc.perform(get("/owners/new"))
 			.andExpect(status().isOk())
