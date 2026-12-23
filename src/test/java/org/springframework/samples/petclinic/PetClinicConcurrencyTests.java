@@ -9,16 +9,19 @@ import java.util.concurrent.Executors;
 import java.util.concurrent.TimeUnit;
 import java.util.concurrent.atomic.AtomicInteger;
 
+import jakarta.persistence.EntityManager;
+import jakarta.persistence.PersistenceContext;
+
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.test.context.SpringBootTest.WebEnvironment;
 import org.springframework.boot.test.web.server.LocalServerPort;
-import org.springframework.http.HttpHeaders;
 import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
 import org.springframework.samples.petclinic.owner.Owner;
 import org.springframework.samples.petclinic.owner.OwnerRepository;
+import org.springframework.transaction.annotation.Transactional;
 import org.springframework.util.LinkedMultiValueMap;
 import org.springframework.util.MultiValueMap;
 import org.springframework.web.client.RestClient;
@@ -32,23 +35,30 @@ public class PetClinicConcurrencyTests {
 	@Autowired
 	private OwnerRepository ownerRepository;
 
+	@PersistenceContext
+	private EntityManager entityManager;
+
 	@Test
+	@Transactional
 	public void testDuplicatePetNameRaceConditionIsBlocked() throws Exception {
 		int ownerId = 1;
+
 		Optional<Owner> initialOwnerOpt = ownerRepository.findById(ownerId);
 		assertThat(initialOwnerOpt).isPresent();
+
 		Owner owner = initialOwnerOpt.get();
 
 		int initialPetCount = owner.getPets().size();
 		String duplicatePetName = "ConcurrencyTestPet";
 
-		// Ensure duplicate pet name does not exist yet
 		assertThat(owner.getPet(duplicatePetName)).isNull();
 
 		RestClient restClient = RestClient.builder().baseUrl("http://localhost:" + port).build();
 
 		int threadCount = 2;
+
 		ExecutorService executorService = Executors.newFixedThreadPool(threadCount);
+
 		CountDownLatch readyLatch = new CountDownLatch(threadCount);
 		CountDownLatch startLatch = new CountDownLatch(1);
 		CountDownLatch doneLatch = new CountDownLatch(threadCount);
@@ -59,13 +69,12 @@ public class PetClinicConcurrencyTests {
 		for (int i = 0; i < threadCount; i++) {
 			executorService.submit(() -> {
 				readyLatch.countDown();
-				try {
-					startLatch.await(); // Wait to start simultaneously
 
-					HttpHeaders headers = new HttpHeaders();
-					headers.setContentType(MediaType.APPLICATION_FORM_URLENCODED);
+				try {
+					startLatch.await();
 
 					MultiValueMap<String, String> map = new LinkedMultiValueMap<>();
+
 					map.add("name", duplicatePetName);
 					map.add("birthDate", "2020-01-01");
 					map.add("type", "cat");
@@ -79,10 +88,9 @@ public class PetClinicConcurrencyTests {
 							.body(res.bodyTo(String.class)));
 
 					String body = response.getBody();
-					// Successful form POST redirects to owner page (3xx) or returns owner
-					// page (2xx).
-					// Validation failures re-render the form with "is already in use".
+
 					boolean validationFailure = body != null && body.contains("is already in use");
+
 					if (!validationFailure && (response.getStatusCode().is2xxSuccessful()
 							|| response.getStatusCode().is3xxRedirection())) {
 						successCount.incrementAndGet();
@@ -90,6 +98,7 @@ public class PetClinicConcurrencyTests {
 					else {
 						failureCount.incrementAndGet();
 					}
+
 				}
 				catch (Exception e) {
 					failureCount.incrementAndGet();
@@ -103,15 +112,22 @@ public class PetClinicConcurrencyTests {
 		try {
 			boolean ready = readyLatch.await(10, TimeUnit.SECONDS);
 			assertThat(ready).isTrue();
+
 			startLatch.countDown();
+
 			boolean completed = doneLatch.await(10, TimeUnit.SECONDS);
 			assertThat(completed).isTrue();
+
 		}
 		finally {
 			executorService.shutdown();
 		}
 
+		// Clear cached entities before reading the latest database state.
+		entityManager.clear();
+
 		Owner updatedOwner = ownerRepository.findById(ownerId).get();
+
 		int newPetCount = updatedOwner.getPets().size();
 
 		System.out.println("--- Concurrency Test Assertions ---");
@@ -128,6 +144,7 @@ public class PetClinicConcurrencyTests {
 			.stream()
 			.filter(p -> duplicatePetName.equalsIgnoreCase(p.getName()))
 			.count();
+
 		assertThat(countWithDuplicateName).isEqualTo(1);
 	}
 
