@@ -16,10 +16,15 @@
 package org.springframework.samples.petclinic.owner;
 
 import java.util.Optional;
+import java.util.function.Consumer;
 
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.jpa.repository.JpaRepository;
+import org.springframework.data.jpa.repository.Lock;
+import org.springframework.transaction.annotation.Transactional;
+
+import jakarta.persistence.LockModeType;
 
 /**
  * Repository class for <code>Owner</code> domain objects. All method names are compliant
@@ -58,5 +63,31 @@ public interface OwnerRepository extends JpaRepository<Owner, Integer> {
 	 * input for id)
 	 */
 	Optional<Owner> findById(Integer id);
+
+	/**
+	 * Retrieve an {@link Owner} by id and lock it until the current transaction ends.
+	 * Others who want to lock the same {@link Owner} wait, and then see the changes.
+	 * @param id the id to search for
+	 * @return an {@link Optional} containing the {@link Owner} if found, or an empty
+	 * {@link Optional} if not found.
+	 */
+	@Lock(LockModeType.PESSIMISTIC_WRITE)
+	Optional<Owner> findForUpdateById(Integer id);
+
+	/**
+	 * Change an {@link Owner}, or their pets and visits, starting from what is in the
+	 * data store now. Saving an {@link Owner} that was loaded earlier would also write
+	 * back everything that others have changed since.
+	 * @param id the id of the {@link Owner} to change
+	 * @param change what to change
+	 * @throws IllegalArgumentException if there is no {@link Owner} with that id
+	 */
+	@Transactional
+	default void update(Integer id, Consumer<Owner> change) {
+		Owner owner = findForUpdateById(id)
+			.orElseThrow(() -> new IllegalArgumentException("Owner not found with id: " + id));
+		change.accept(owner);
+		flush();
+	}
 
 }

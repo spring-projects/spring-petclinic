@@ -105,7 +105,7 @@ class PetController {
 	}
 
 	@PostMapping("/pets/new")
-	public String processCreationForm(Owner owner, @Valid Pet pet, BindingResult result,
+	public String processCreationForm(Owner owner, @PathVariable int ownerId, @Valid Pet pet, BindingResult result,
 			RedirectAttributes redirectAttributes) {
 
 		if (StringUtils.hasText(pet.getName()) && pet.isNew() && owner.getPet(pet.getName(), true) != null) {
@@ -122,8 +122,7 @@ class PetController {
 		}
 
 		try {
-			owner.addPet(pet);
-			this.owners.saveAndFlush(owner);
+			this.owners.update(ownerId, current -> current.addPet(pet));
 		}
 		catch (DataIntegrityViolationException ex) {
 			if (!isDuplicatePetNameViolation(ex)) {
@@ -142,7 +141,7 @@ class PetController {
 	}
 
 	@PostMapping("/pets/{petId}/edit")
-	public String processUpdateForm(Owner owner, @Valid Pet pet, BindingResult result,
+	public String processUpdateForm(Owner owner, @PathVariable int ownerId, @Valid Pet pet, BindingResult result,
 			RedirectAttributes redirectAttributes) {
 
 		String petName = pet.getName();
@@ -165,7 +164,7 @@ class PetController {
 		}
 
 		try {
-			updatePetDetails(owner, pet);
+			this.owners.update(ownerId, current -> updatePetDetails(current, pet));
 		}
 		catch (DataIntegrityViolationException ex) {
 			if (!isDuplicatePetNameViolation(ex)) {
@@ -196,7 +195,6 @@ class PetController {
 		else {
 			owner.addPet(pet);
 		}
-		this.owners.saveAndFlush(owner);
 	}
 
 	private boolean isDuplicatePetNameViolation(DataIntegrityViolationException ex) {
