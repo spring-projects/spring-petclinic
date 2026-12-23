@@ -165,8 +165,13 @@ class OwnerController {
 			return "redirect:/owners/{ownerId}/edit";
 		}
 
-		owner.setId(ownerId);
-		this.owners.save(owner);
+		this.owners.update(ownerId, current -> {
+			current.setFirstName(owner.getFirstName());
+			current.setLastName(owner.getLastName());
+			current.setAddress(owner.getAddress());
+			current.setCity(owner.getCity());
+			current.setTelephone(owner.getTelephone());
+		});
 		redirectAttributes.addFlashAttribute("message", "Owner Values Updated");
 		return "redirect:/owners/{ownerId}";
 	}
