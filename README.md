@@ -179,3 +179,9 @@ For additional details, please refer to the blog post [Hello DCO, Goodbye CLA: S
 ## License
 
 The Spring PetClinic sample application is released under version 2.0 of the [Apache License](https://www.apache.org/licenses/LICENSE-2.0).
+## My Git Learning Journey
+
+- Cloned Spring PetClinic.
+- Created my first feature branch.
+- Connected my GitHub fork.
+- Successfully pushed my first branch.
