@@ -105,6 +105,13 @@ class VisitControllerTests {
 	}
 
 	@Test
+	void initNewVisitFormBlocksDatesMoreThanOneYearAheadInCalendar() throws Exception {
+		mockMvc.perform(get("/owners/{ownerId}/pets/{petId}/visits/new", TEST_OWNER_ID, TEST_PET_ID))
+			.andExpect(status().isOk())
+			.andExpect(content().string(containsString("max=\"" + lastAcceptedDate() + "\"")));
+	}
+
+	@Test
 	void processNewVisitFormSuccess() throws Exception {
 		mockMvc
 			.perform(post("/owners/{ownerId}/pets/{petId}/visits/new", TEST_OWNER_ID, TEST_PET_ID)
@@ -233,6 +240,60 @@ class VisitControllerTests {
 	}
 
 	@Test
+	void processNewVisitFormSuccessWhenVisitDateIsExactlyOneYearAhead() throws Exception {
+		mockMvc
+			.perform(post("/owners/{ownerId}/pets/{petId}/visits/new", TEST_OWNER_ID, TEST_PET_ID)
+				.param("date", lastAcceptedDate().toString())
+				.param("description", "Visit Description"))
+			.andExpect(status().is3xxRedirection())
+			.andExpect(view().name("redirect:/owners/{ownerId}"));
+
+		verify(this.owners).save(any());
+	}
+
+	@Test
+	void processNewVisitFormHasErrorsWhenVisitDateIsMoreThanOneYearAhead() throws Exception {
+		mockMvc
+			.perform(post("/owners/{ownerId}/pets/{petId}/visits/new", TEST_OWNER_ID, TEST_PET_ID)
+				.param("date", tooFarDate().toString())
+				.param("description", "Visit Description"))
+			.andExpect(status().isOk())
+			.andExpect(view().name("pets/createOrUpdateVisitForm"))
+			.andExpect(model().attributeErrorCount("visit", 1))
+			.andExpect(model().attributeHasFieldErrors("visit", "date"));
+
+		verify(this.owners, never()).save(any());
+	}
+
+	@Test
+	void processNewVisitFormHasOnlyTooFarDateErrorWhenTooFarDateIsAlreadyBooked() throws Exception {
+		Owner owner = this.owners.findById(TEST_OWNER_ID).orElseThrow();
+		owner.addVisit(TEST_PET_ID, visitOn(tooFarDate()));
+
+		mockMvc
+			.perform(post("/owners/{ownerId}/pets/{petId}/visits/new", TEST_OWNER_ID, TEST_PET_ID)
+				.param("date", tooFarDate().toString())
+				.param("description", "Visit Description"))
+			.andExpect(status().isOk())
+			.andExpect(model().attributeErrorCount("visit", 1));
+
+		assertThat(visitDateMessage(tooFarDate().toString(), "en"))
+			.isEqualTo("Visit date cannot be more than one year ahead");
+	}
+
+	@Test
+	void processNewVisitFormKeepsDescriptionErrorWhenVisitDateIsMoreThanOneYearAhead() throws Exception {
+		mockMvc
+			.perform(post("/owners/{ownerId}/pets/{petId}/visits/new", TEST_OWNER_ID, TEST_PET_ID)
+				.param("date", tooFarDate().toString())
+				.param("description", ""))
+			.andExpect(status().isOk())
+			.andExpect(view().name("pets/createOrUpdateVisitForm"))
+			.andExpect(model().attributeErrorCount("visit", 2))
+			.andExpect(model().attributeHasFieldErrors("visit", "date", "description"));
+	}
+
+	@Test
 	void processNewVisitFormHasErrorsWhenDescriptionIsTooLong() throws Exception {
 		mockMvc
 			.perform(post("/owners/{ownerId}/pets/{petId}/visits/new", TEST_OWNER_ID, TEST_PET_ID)
@@ -273,6 +334,19 @@ class VisitControllerTests {
 		assertThat(visitDateMessage(date, language)).isNotBlank().isNotEqualTo(visitDateMessage(date, "en"));
 	}
 
+	@Test
+	void tooFarDateMessageInEnglish() throws Exception {
+		assertThat(visitDateMessage(tooFarDate().toString(), "en"))
+			.isEqualTo("Visit date cannot be more than one year ahead");
+	}
+
+	@ParameterizedTest
+	@ValueSource(strings = { "de", "es", "fa", "hi", "ja", "ko", "pt", "ru", "tr" })
+	void tooFarDateMessageIsTranslated(String language) throws Exception {
+		String date = tooFarDate().toString();
+		assertThat(visitDateMessage(date, language)).isNotBlank().isNotEqualTo(visitDateMessage(date, "en"));
+	}
+
 	private String visitDateMessage(String date, String language) throws Exception {
 		Map<String, Object> model = mockMvc
 			.perform(post("/owners/{ownerId}/pets/{petId}/visits/new", TEST_OWNER_ID, TEST_PET_ID).param("date", date)
@@ -293,6 +367,14 @@ class VisitControllerTests {
 
 	private static LocalDate pastBookedDate() {
 		return LocalDate.now().minusDays(10);
+	}
+
+	private static LocalDate lastAcceptedDate() {
+		return LocalDate.now().plusYears(1);
+	}
+
+	private static LocalDate tooFarDate() {
+		return lastAcceptedDate().plusDays(1);
 	}
 
 	private static Visit visitOn(LocalDate date) {
