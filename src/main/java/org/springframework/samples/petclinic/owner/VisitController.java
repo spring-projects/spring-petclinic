@@ -92,8 +92,16 @@ class VisitController {
 		return "pets/createOrUpdateVisitForm";
 	}
 
-	// Spring MVC calls method loadPetWithVisit(...) before processNewVisitForm is
-	// called
+	/**
+	 * Books a new visit, or redisplays the form if it has errors. At most one of these
+	 * rules is reported on the date, checked in this order:
+	 * <ol>
+	 * <li>the date is required;</li>
+	 * <li>the date cannot be in the past (today is accepted);</li>
+	 * <li>a pet can only have one visit per day.</li>
+	 * </ol>
+	 * Spring MVC calls {@link #loadPetWithVisit} before this method.
+	 */
 	@PostMapping("/owners/{ownerId}/pets/{petId}/visits/new")
 	public String processNewVisitForm(@ModelAttribute Owner owner, @PathVariable int petId, @Valid Visit visit,
 			BindingResult result, RedirectAttributes redirectAttributes) {

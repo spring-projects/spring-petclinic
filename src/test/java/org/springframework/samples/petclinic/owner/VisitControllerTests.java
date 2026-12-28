@@ -33,7 +33,6 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.condition.DisabledInNativeImage;
 import org.junit.jupiter.params.ParameterizedTest;
-import org.junit.jupiter.params.provider.CsvSource;
 import org.junit.jupiter.params.provider.ValueSource;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.webmvc.test.autoconfigure.WebMvcTest;
@@ -260,7 +259,6 @@ class VisitControllerTests {
 	void emptyDateMessageInEnglish() throws Exception {
 		assertThat(visitDateMessage("", "en")).isEqualTo("Visit date is required");
 	}
-
 
 	@ParameterizedTest
 	@ValueSource(strings = { "de", "es", "fa", "hi", "ja", "ko", "pt", "ru", "tr" })

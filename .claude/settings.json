@@ -1,0 +1,18 @@
+{
+  "permissions": {
+    "allow": ["Bash(./mvnw test:*)", "Bash(./mvnw verify:*)"],
+    "deny": ["Bash(git push:*)", "Bash(rm -rf:*)", "Read(./.env)"]
+  },
+  "env": {
+    "CLAUDE_CODE_STOP_HOOK_BLOCK_CAP": "2"
+  },
+  "hooks": {
+    "Stop": [
+      {
+        "hooks": [
+          { "type": "command", "command": "bash .claude/hooks/tests.sh" }
+        ]
+      }
+    ]
+  }
+}
