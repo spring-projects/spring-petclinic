@@ -85,6 +85,11 @@ class VisitController {
 		return LocalDate.now();
 	}
 
+	@ModelAttribute("maxVisitDate")
+	public LocalDate maxVisitDate() {
+		return LocalDate.now().plusYears(1);
+	}
+
 	// Spring MVC calls method loadPetWithVisit(...) before initNewVisitForm is
 	// called
 	@GetMapping("/owners/{ownerId}/pets/{petId}/visits/new")
@@ -98,6 +103,7 @@ class VisitController {
 	 * <ol>
 	 * <li>the date is required;</li>
 	 * <li>the date cannot be in the past (today is accepted);</li>
+	 * <li>the date cannot be more than one year ahead;</li>
 	 * <li>a pet can only have one visit per day.</li>
 	 * </ol>
 	 * Spring MVC calls {@link #loadPetWithVisit} before this method.
@@ -111,6 +117,9 @@ class VisitController {
 			}
 			else if (visit.getDate().isBefore(LocalDate.now())) {
 				result.rejectValue("date", "typeMismatch.visitDate");
+			}
+			else if (visit.getDate().isAfter(maxVisitDate())) {
+				result.rejectValue("date", "tooFar.visitDate");
 			}
 			// The new visit is already attached to the pet by loadPetWithVisit(...)
 			else if (owner.getPet(petId)
