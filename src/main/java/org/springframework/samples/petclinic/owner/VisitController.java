@@ -82,7 +82,7 @@ class VisitController {
 
 	@ModelAttribute("minVisitDate")
 	public LocalDate minVisitDate() {
-		return LocalDate.now().plusDays(1);
+		return LocalDate.now();
 	}
 
 	// Spring MVC calls method loadPetWithVisit(...) before initNewVisitForm is
@@ -97,8 +97,20 @@ class VisitController {
 	@PostMapping("/owners/{ownerId}/pets/{petId}/visits/new")
 	public String processNewVisitForm(@ModelAttribute Owner owner, @PathVariable int petId, @Valid Visit visit,
 			BindingResult result, RedirectAttributes redirectAttributes) {
-		if (visit.getDate() != null && !visit.getDate().isAfter(LocalDate.now())) {
-			result.rejectValue("date", "typeMismatch.visitDate");
+		if (!result.hasFieldErrors("date")) {
+			if (visit.getDate() == null) {
+				result.rejectValue("date", "required.visitDate");
+			}
+			else if (visit.getDate().isBefore(LocalDate.now())) {
+				result.rejectValue("date", "typeMismatch.visitDate");
+			}
+			// The new visit is already attached to the pet by loadPetWithVisit(...)
+			else if (owner.getPet(petId)
+				.getVisits()
+				.stream()
+				.anyMatch(other -> other != visit && visit.getDate().equals(other.getDate()))) {
+				result.rejectValue("date", "duplicate.visitDate");
+			}
 		}
 
 		if (result.hasErrors()) {
