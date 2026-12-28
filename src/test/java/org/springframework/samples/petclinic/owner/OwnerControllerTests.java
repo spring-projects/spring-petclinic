@@ -319,6 +319,16 @@ class OwnerControllerTests {
 	}
 
 	@Test
+	void showOwnerReturnsNotFoundForMissingOwner() throws Exception {
+		mockMvc.perform(get("/owners/{ownerId}", 999)).andExpect(status().isNotFound());
+	}
+
+	@Test
+	void initUpdateOwnerFormReturnsNotFoundForMissingOwner() throws Exception {
+		mockMvc.perform(get("/owners/{ownerId}/edit", 999)).andExpect(status().isNotFound());
+	}
+
+	@Test
 	void processUpdateOwnerFormWithIdMismatch() throws Exception {
 		int pathOwnerId = 1;
 

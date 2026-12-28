@@ -189,6 +189,17 @@ class PetControllerTests {
 	}
 
 	@Test
+	void initCreationFormReturnsNotFoundForMissingOwner() throws Exception {
+		mockMvc.perform(get("/owners/{ownerId}/pets/new", 999)).andExpect(status().isNotFound());
+	}
+
+	@Test
+	void initUpdateFormReturnsNotFoundForMissingPet() throws Exception {
+		mockMvc.perform(get("/owners/{ownerId}/pets/{petId}/edit", TEST_OWNER_ID, 999))
+			.andExpect(status().isNotFound());
+	}
+
+	@Test
 	void processUpdateFormSuccess() throws Exception {
 		mockMvc
 			.perform(post("/owners/{ownerId}/pets/{petId}/edit", TEST_OWNER_ID, TEST_PET_ID).param("name", "Betty")
