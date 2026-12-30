@@ -40,4 +40,9 @@ class WelcomeControllerTests {
 		mockMvc.perform(get("/")).andExpect(status().isOk()).andExpect(view().name("welcome"));
 	}
 
+	@Test
+	void invalidLanguageIsIgnored() throws Exception {
+		mockMvc.perform(get("/").param("lang", "<b>")).andExpect(status().isOk()).andExpect(view().name("welcome"));
+	}
+
 }
